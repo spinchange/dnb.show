@@ -121,10 +121,10 @@ def page(site, title, description, body, script="", path=""):
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="{e(site["domain"])}">
 <meta property="og:url" content="https://{e(site["domain"])}/{path}">
-<meta property="og:image" content="https://{e(site["domain"])}/card.png">
+<meta property="og:image" content="https://{e(site["domain"])}/card.png?v=2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="A black vinyl record on yellow, with the words: Drum and bass radio and podcasts that are still going">
+<meta property="og:image:alt" content="A black vinyl record on yellow, with the words: Drum and bass radio and podcasts, still going strong">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://{e(site["domain"])}/{path}">
 <link rel="icon" href="favicon.ico" sizes="32x32">
@@ -178,7 +178,7 @@ def build_index(site, stations, shows, status, history):
         f'{site["quiet_after_days"]} days or more. Kept for the back catalogue, and moved back up if they return.</p>'
         f'<ul>{"".join(show(s, get(s)) for s in quiet)}</ul></section>')
     body = f"""<header class="top">{disc()}<div class="in">
-<h1>Drum and bass radio and podcasts that are still going</h1>
+<h1>Drum and bass radio and podcasts, still going strong</h1>
 <p>{len(stations)} stations and {len(active)} active shows, picked by hand. Streams and feeds last checked on {nice_date(checked)}.</p>
 <div class="do"><button type="button" id="share" hidden>Share this list</button>{suggest}</div>
 </div></header>
