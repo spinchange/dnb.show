@@ -1,6 +1,7 @@
 import datetime as dt
 import json
 import pathlib
+import re
 import sys
 import unittest
 
@@ -57,6 +58,15 @@ class BuildTests(unittest.TestCase):
     def test_feed_titles_are_escaped(self):
         html = build.show(load("shows")[0], {"latest": "2027-01-01", "title": "<script>x</script>", "fails": 0})
         self.assertNotIn("<script>", html)
+
+    def test_privacy_page_discloses_saved_stars(self):
+        self.assertIn("localStorage", (ROOT / "assets" / "filter.js").read_text("utf8"))
+        self.assertIn("local storage", build.build_privacy(SITE))
+
+    def test_shared_links_have_a_unique_target(self):
+        html = build.build_index(SITE, load("stations"), load("shows"), load("status"))
+        ids = re.findall(r' id="([^"]+)"', html)
+        self.assertEqual(len(ids), len(set(ids)))
 
     def test_data_is_well_formed(self):
         entries = load("stations") + load("shows")

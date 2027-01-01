@@ -29,7 +29,7 @@ def link(url, text, label):
 def item(entry, side):
     styles = entry["styles"]
     meta = f'<p class="meta">{e(", ".join(STYLES[s] for s in styles))}</p>' if styles else ""
-    return (f'<li data-styles="{" ".join(styles)}"><div><h3><a href="{e(entry["url"])}">{e(entry["name"])}</a></h3>'
+    return (f'<li id="{e(entry["id"])}" data-styles="{" ".join(styles)}"><div><h3><a href="{e(entry["url"])}">{e(entry["name"])}</a></h3>'
             f'<p>{e(entry["about"])}</p>{meta}</div><div class="side">{side}</div></li>')
 
 
@@ -119,6 +119,9 @@ def build_index(site, stations, shows, status):
     used = {t for s in stations + shows for t in s["styles"]}
     buttons = '<button type="button" data-style="" aria-pressed="true">All</button>' + "".join(
         f'<button type="button" data-style="{k}" aria-pressed="false">{v}</button>' for k, v in STYLES.items() if k in used)
+    buttons += '<button type="button" data-style="starred" aria-pressed="false">★ Starred</button>'
+    mail = site["contact_email"]
+    suggest = f'<a href="mailto:{e(mail)}?subject=Suggestion%20for%20dnb.show">Suggest a station or show</a>' if mail else ""
     quiet_html = "" if not quiet else (
         '<section id="quiet"><h2>Gone quiet</h2><p>Nothing new for '
         f'{site["quiet_after_days"]} days or more. Kept for the back catalogue, and moved back up if they return.</p>'
@@ -126,10 +129,11 @@ def build_index(site, stations, shows, status):
     body = f"""<header class="top">{disc()}<div class="in">
 <h1>Drum and bass radio and podcasts that are still going</h1>
 <p>{len(stations)} stations and {len(active)} active shows, picked by hand. Streams and feeds last checked on {nice_date(checked)}.</p>
+<div class="do"><button type="button" id="share" hidden>Share this list</button>{suggest}</div>
 </div></header>
 <main class="in">
 <div class="tools" role="group" aria-label="Filter the list" hidden><input id="search" type="search" placeholder="Search" aria-label="Search the list">{buttons}</div>
-<p id="none" role="status" hidden>Nothing matches. Try a different word or style.</p>
+<p id="none" role="status" hidden></p>
 <section id="stations"><h2>Radio stations</h2><p>Streaming around the clock. The name goes to the station; the direct stream opens in your browser or a player such as VLC.</p>
 <ul>{"".join(station(s, get(s)) for s in stations)}</ul></section>
 <section id="shows"><h2>Podcasts and shows</h2><p>Most recently updated first.</p>
@@ -159,6 +163,9 @@ def build_privacy(site):
 <p>{domain} sets no cookies, shows no ads, has no accounts and does not sell or share personal information for advertising.</p>
 <h2>Analytics</h2>
 {analytics}
+<h2>Stars and sharing</h2>
+<p>When you star something, the list of stars is saved in your own browser, using local storage. It is never sent to us, and it does not follow you to other devices. Unstar everything or clear this site's data in your browser to remove it.</p>
+<p>Share buttons open your device's own share menu or copy a link. There are no social media widgets here.</p>
 <h2>Hosting</h2>
 <p>The site is hosted on {REPO_NOTE}. GitHub logs visitors' IP addresses for security purposes. We do not have access to those logs. See <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>.</p>
 <h2>Links to other sites</h2>
