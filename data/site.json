@@ -1,7 +1,7 @@
 {
   "domain": "dnb.show",
   "contact_email": "hello@dnb.show",
-  "cloudflare_analytics_token": "",
+  "cloudflare_analytics_token": "7a773f079308431d9891ab239d054357",
   "privacy_updated": "2027-01-01",
   "quiet_after_days": 120
 }
