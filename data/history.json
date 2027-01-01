@@ -1,6 +1,6 @@
 {
  "stations": {
-  "2027-01-01": {"bassdrive": [3, 3], "jungletrain": [3, 3], "kool-fm": [3, 3], "dnbradio": [3, 3], "rude-fm": [3, 3], "different-drumz": [3, 3], "neurofunk-radio": [3, 3], "infrared": [3, 3], "original-kool-archives": [3, 3], "futuredrumz": [3, 3], "eruption": [3, 3], "strictly-ragga-jungle": [3, 3], "nr1-dnb": [3, 3], "drumbase-space": [3, 3], "liquid-dnb": [3, 3], "kniteforce": [3, 3], "hack-the-planet-radio": [3, 3]}
+  "2027-01-01": {"bassdrive": [4, 4], "jungletrain": [4, 4], "kool-fm": [4, 4], "dnbradio": [4, 4], "rude-fm": [4, 4], "different-drumz": [4, 4], "neurofunk-radio": [4, 4], "infrared": [4, 4], "original-kool-archives": [4, 4], "futuredrumz": [4, 4], "eruption": [4, 4], "strictly-ragga-jungle": [4, 4], "nr1-dnb": [4, 4], "drumbase-space": [4, 4], "liquid-dnb": [4, 4], "kniteforce": [4, 4], "hack-the-planet-radio": [4, 4]}
  },
  "episodes": {
   "additions": ["2026-11-29", "2026-12-09", "2026-12-12"],
