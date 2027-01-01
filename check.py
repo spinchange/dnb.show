@@ -1,4 +1,6 @@
-"""Check every station stream and show feed, and record the result in data/status.json.
+"""Check every station stream and show feed.
+
+The latest result goes in data/status.json, and data/history.json keeps the running record.
 
 Standard library only. Run: python check.py
 """
@@ -15,6 +17,8 @@ import xml.etree.ElementTree as ET
 DATA = pathlib.Path(__file__).parent / "data"
 HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; dnb.show link checker)"}
 MAX_FEED_BYTES = 20_000_000
+# How far back to read episode dates from a feed. Dates already in the history are never dropped.
+BACKFILL_DAYS = 365
 
 
 def fetch(url, limit):
@@ -47,39 +51,40 @@ def parse_date(text):
     return parsed if parsed.tzinfo else parsed.replace(tzinfo=dt.timezone.utc)
 
 
-def latest_episode(xml, match=None, now=None):
-    """Return (date, title) of the newest published item whose title fits `match`."""
+def find_episodes(xml, match=None, now=None):
+    """Return (date, title) for each published item whose title fits `match`, newest first."""
     now = now or dt.datetime.now(dt.timezone.utc)
     episodes = []
     for item in ET.fromstring(xml).iter("item"):
         title = re.sub(r"\s+", " ", item.findtext("title") or "").strip()
         date = parse_date(item.findtext("pubDate"))
         if date and date <= now + dt.timedelta(days=1) and (not match or re.search(match, title, re.I)):
-            episodes.append((date, title))
+            episodes.append((date.date().isoformat(), title, date))
     if not episodes:
         raise ValueError("no matching episodes")
-    date, title = max(episodes)
-    return date.date().isoformat(), title
+    episodes.sort(key=lambda episode: episode[2], reverse=True)
+    return [(day, title) for day, title, _ in episodes]
 
 
-def latest_bbc(page, today):
+def find_bbc(page, today):
     dates = [d for d in re.findall(r'"release":\{"date":"(\d{4}-\d\d-\d\d)', page) if d <= today]
     if not dates:
         raise ValueError("no episode dates on page")
-    return max(dates), ""
+    return [(date, "") for date in sorted(set(dates), reverse=True)]
 
 
 def check_show(show, today):
     try:
         if show["feed"].startswith("bbc:"):
             _, body = fetch(show["feed"][4:], MAX_FEED_BYTES)
-            date, title = latest_bbc(body.decode("utf8", "replace"), today)
+            episodes = find_bbc(body.decode("utf8", "replace"), today)
         else:
             _, body = fetch(show["feed"], MAX_FEED_BYTES)
-            date, title = latest_episode(body, show.get("match"))
-        return {"latest": date, "title": title}, None
+            episodes = find_episodes(body, show.get("match"))
+        date, title = episodes[0]
+        return {"latest": date, "title": title}, None, [day for day, _ in episodes]
     except Exception as error:
-        return {}, f"{type(error).__name__}: {error}"[:120]
+        return {}, f"{type(error).__name__}: {error}"[:120], []
 
 
 def record(previous, found, error, today):
@@ -89,6 +94,28 @@ def record(previous, found, error, today):
     return {**previous, "fails": previous.get("fails", 0) + 1, "error": error}
 
 
+def add_to_history(history, today, stations, episodes):
+    """Count today's station checks as [passed, total], and add any episode dates not seen before."""
+    day = history["stations"].setdefault(today, {})
+    for key, up in stations.items():
+        passed, total = day.get(key, [0, 0])
+        day[key] = [passed + up, total + 1]
+    oldest = (dt.date.fromisoformat(today) - dt.timedelta(days=BACKFILL_DAYS)).isoformat()
+    for key, dates in episodes.items():
+        known = set(history["episodes"].get(key, []))
+        history["episodes"][key] = sorted(known | {date for date in dates if date >= oldest})
+    return history
+
+
+def dump_history(history):
+    """One line per day and per show, so each daily commit stays small and readable."""
+    parts = []
+    for name in ("stations", "episodes"):
+        rows = ",\n".join(f"  {json.dumps(k)}: {json.dumps(v)}" for k, v in sorted(history[name].items()))
+        parts.append(f' "{name}": {{\n{rows}\n }}')
+    return "{\n" + ",\n".join(parts) + "\n}\n"
+
+
 def main():
     now = dt.datetime.now(dt.timezone.utc)
     today = now.date().isoformat()
@@ -96,16 +123,24 @@ def main():
     shows = json.loads((DATA / "shows.json").read_text("utf8"))
     path = DATA / "status.json"
     old = json.loads(path.read_text("utf8")) if path.exists() else {"entries": {}}
+    history_path = DATA / "history.json"
+    history = json.loads(history_path.read_text("utf8")) if history_path.exists() else {"stations": {}, "episodes": {}}
     with concurrent.futures.ThreadPoolExecutor(12) as pool:
-        streams = [(s["id"], pool.submit(lambda s=s: ({}, check_stream(s["stream"])))) for s in stations]
+        streams = [(s["id"], pool.submit(lambda s=s: ({}, check_stream(s["stream"]), []))) for s in stations]
         feeds = [(s["id"], pool.submit(check_show, s, today)) for s in shows]
-        entries = {}
+        entries, dates, up = {}, {}, {}
+        station_ids = {s["id"] for s in stations}
         for key, job in streams + feeds:
-            found, error = job.result()
+            found, error, days = job.result()
+            if key in station_ids:
+                up[key] = error is None
+            else:
+                dates[key] = days
             entries[key] = record(old["entries"].get(key, {}), found, error, today)
             print(f"{'FAIL' if error else 'ok  '} {key} {error or found.get('latest', '')}")
     if all(entry["fails"] for entry in entries.values()):
         raise SystemExit("Everything failed, so the network is probably down. Status left unchanged.")
+    history_path.write_text(dump_history(add_to_history(history, today, up, dates)), "utf8", newline="\n")
     path.write_text(json.dumps({"checked": today, "entries": entries}, indent=1, ensure_ascii=False) + "\n", "utf8", newline="\n")
 
 

@@ -17,7 +17,7 @@ Edit `data/stations.json` or `data/shows.json`, one entry per line. Stations app
     python -m http.server -d dist
     python -m unittest discover -s tests
 
-`check.py` tests each stream and feed and writes `data/status.json`. A station is only shown as down after three failed checks in a row. It does not check homepages.
+`check.py` tests each stream and feed and writes `data/status.json`. It also adds to `data/history.json`: station checks per day as `[passed, total]`, and every episode date seen, going back up to a year in each feed. Do not delete the history, since station uptime cannot be rebuilt. A station is only shown as down after three failed checks in a row. It does not check homepages.
 
 ## Settings
 

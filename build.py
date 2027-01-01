@@ -13,6 +13,8 @@ ROOT = pathlib.Path(__file__).parent
 STYLES = {"liquid": "Liquid", "jungle": "Jungle", "neuro": "Neurofunk", "deep": "Deep", "talk": "Talk"}
 # One bad day is usually the network. Only call a station down after this many failed checks in a row.
 DOWN_AFTER = 3
+NEW_DAYS = 7
+NEW_LIMIT = 6
 REPO_NOTE = "GitHub Pages"
 e = html.escape
 
@@ -58,6 +60,39 @@ def show(entry, status):
 def is_quiet(status, checked, days):
     latest = status.get("latest")
     return bool(latest) and (dt.date.fromisoformat(checked) - dt.date.fromisoformat(latest)).days > days
+
+
+def days_between(earlier, later):
+    return (dt.date.fromisoformat(later) - dt.date.fromisoformat(earlier)).days
+
+
+def silence_before(latest, dates):
+    """Days between the latest episode and the one before it, or None when there is no earlier one on record."""
+    earlier = [d for d in dates if d < latest]
+    return days_between(max(earlier), latest) if earlier else None
+
+
+def build_new(shows, status, history, quiet_days):
+    """Shows with an episode in the last week. Ones returning from a long silence come first."""
+    rows = []
+    for s in shows:
+        entry = status["entries"].get(s["id"], {})
+        latest = entry.get("latest")
+        if not latest or days_between(latest, status["checked"]) >= NEW_DAYS:
+            continue
+        gap = silence_before(latest, history["episodes"].get(s["id"], []))
+        rows.append((bool(gap and gap > quiet_days), latest, s, entry.get("title", ""), gap))
+    if not rows:
+        return ""
+    rows.sort(key=lambda row: row[:2], reverse=True)
+    cells = []
+    for back, latest, s, title, gap in rows[:NEW_LIMIT]:
+        title = title if len(title) <= 70 else title[:68].rstrip() + "…"
+        note = f'<b class="back">Back after {gap} days</b>' if back else ""
+        day = dt.date.fromisoformat(latest)
+        cells.append(f'<li>{note}<a href="#{e(s["id"])}">{e(s["name"])}</a><span>{e(title)}</span><span>{day:%A} {day.day} {day:%B}</span></li>')
+    more = f'<p class="more">And {len(rows) - NEW_LIMIT} more in the list below.</p>' if len(rows) > NEW_LIMIT else ""
+    return f'<section id="new"><h2>New this week</h2><ul>{"".join(cells)}</ul>{more}</section>'
 
 
 def page(site, title, description, body, script=""):
@@ -110,7 +145,7 @@ def footer(site):
             '<p><a href="index.html">Directory</a> &nbsp; <a href="privacy.html">Privacy and disclosures</a></p></footer>')
 
 
-def build_index(site, stations, shows, status):
+def build_index(site, stations, shows, status, history):
     entries, checked = status["entries"], status["checked"]
     get = lambda s: entries.get(s["id"], {"fails": 0})
     newest = sorted(shows, key=lambda s: get(s).get("latest", ""), reverse=True)
@@ -134,6 +169,7 @@ def build_index(site, stations, shows, status):
 <main class="in">
 <div class="tools" role="group" aria-label="Filter the list" hidden><input id="search" type="search" placeholder="Search" aria-label="Search the list">{buttons}</div>
 <p id="none" role="status" hidden></p>
+{build_new(shows, status, history, site["quiet_after_days"])}
 <section id="stations"><h2>Radio stations</h2><p>Streaming around the clock. The name goes to the station; the direct stream opens in your browser or a player such as VLC.</p>
 <ul>{"".join(station(s, get(s)) for s in stations)}</ul></section>
 <section id="shows"><h2>Podcasts and shows</h2><p>Most recently updated first.</p>
@@ -184,7 +220,7 @@ def main():
     parser.add_argument("--release", action="store_true", help="fail if anything needed for publishing is missing")
     args = parser.parse_args()
     load = lambda name: json.loads((ROOT / "data" / f"{name}.json").read_text("utf8"))
-    site, stations, shows, status = (load(n) for n in ("site", "stations", "shows", "status"))
+    site, stations, shows, status, history = (load(n) for n in ("site", "stations", "shows", "status", "history"))
     if not site["contact_email"]:
         message = "contact_email is empty in data/site.json. The privacy page needs a way to reach you."
         if args.release:
@@ -194,7 +230,7 @@ def main():
     shutil.rmtree(dist, ignore_errors=True)
     shutil.copytree(ROOT / "assets", dist)
     write = lambda name, text: (dist / name).write_text(text, "utf8", newline="\n")
-    write("index.html", build_index(site, stations, shows, status))
+    write("index.html", build_index(site, stations, shows, status, history))
     write("privacy.html", build_privacy(site))
     write("CNAME", site["domain"] + "\n")
     print(f"Built {len(stations)} stations and {len(shows)} shows into {dist}")

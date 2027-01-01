@@ -3,10 +3,11 @@
   const search = document.getElementById('search');
   const buttons = [...tools.querySelectorAll('button')];
   const none = document.getElementById('none');
-  const items = [...document.querySelectorAll('li')];
+  const items = [...document.querySelectorAll('li[data-styles]')];
   // Read the searchable text before the star and share buttons are added to it.
   const texts = new Map(items.map(item => [item, item.textContent.toLowerCase()]));
   const KEY = 'dnb.show stars';
+  const fresh = document.getElementById('new');
   let style = '';
 
   const load = () => {
@@ -24,7 +25,7 @@
   const apply = () => {
     const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
     let shown = 0;
-    for (const section of document.querySelectorAll('section')) {
+    for (const section of document.querySelectorAll('section:not(#new)')) {
       let here = 0;
       for (const item of section.querySelectorAll('li')) {
         const inStyle = !style || (style === 'starred' ? stars.has(item.id) : item.dataset.styles.split(' ').includes(style));
@@ -35,6 +36,7 @@
       section.hidden = !here;
       shown += here;
     }
+    if (fresh) fresh.hidden = Boolean(style || words.length);
     none.hidden = shown > 0;
     none.textContent = shown ? '' : style === 'starred' && !words.length
       ? 'Nothing starred yet. Star a station or show and it will be listed here.'
