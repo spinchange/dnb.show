@@ -18,7 +18,7 @@ DATA = pathlib.Path(__file__).parent / "data"
 HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; dnb.show link checker)"}
 MAX_FEED_BYTES = 20_000_000
 # How far back to read episode dates from a feed. Dates already in the history are never dropped.
-BACKFILL_DAYS = 365
+BACKFILL_DAYS = 730
 
 
 def fetch(url, limit):
@@ -104,13 +104,17 @@ def add_to_history(history, today, stations, episodes):
     for key, dates in episodes.items():
         known = set(history["episodes"].get(key, []))
         history["episodes"][key] = sorted(known | {date for date in dates if date >= oldest})
+        if dates:
+            # Some feeds list only recent episodes. Before this date a gap means "unknown", not "silent".
+            reach = max(min(dates), oldest)
+            history["since"][key] = min(history["since"].get(key, reach), reach)
     return history
 
 
 def dump_history(history):
     """One line per day and per show, so each daily commit stays small and readable."""
     parts = []
-    for name in ("stations", "episodes"):
+    for name in ("stations", "episodes", "since"):
         rows = ",\n".join(f"  {json.dumps(k)}: {json.dumps(v)}" for k, v in sorted(history[name].items()))
         parts.append(f' "{name}": {{\n{rows}\n }}')
     return "{\n" + ",\n".join(parts) + "\n}\n"
@@ -125,6 +129,7 @@ def main():
     old = json.loads(path.read_text("utf8")) if path.exists() else {"entries": {}}
     history_path = DATA / "history.json"
     history = json.loads(history_path.read_text("utf8")) if history_path.exists() else {"stations": {}, "episodes": {}}
+    history.setdefault("since", {})
     with concurrent.futures.ThreadPoolExecutor(12) as pool:
         streams = [(s["id"], pool.submit(lambda s=s: ({}, check_stream(s["stream"]), []))) for s in stations]
         feeds = [(s["id"], pool.submit(check_show, s, today)) for s in shows]

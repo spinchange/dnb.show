@@ -44,11 +44,12 @@ class CheckTests(unittest.TestCase):
 
 
     def test_history_counts_repeat_checks_and_keeps_old_episodes(self):
-        history = {"stations": {}, "episodes": {"a": ["2020-01-01"]}}
+        history = {"stations": {}, "episodes": {"a": ["2020-01-01"]}, "since": {}}
         for up in (True, False):
             check.add_to_history(history, "2027-01-01", {"s": up}, {"a": ["2026-12-31", "2019-01-01"]})
         self.assertEqual(history["stations"]["2027-01-01"]["s"], [1, 2])
         self.assertEqual(history["episodes"]["a"], ["2020-01-01", "2026-12-31"])
+        self.assertEqual(history["since"]["a"], "2025-01-01")
         self.assertEqual(json.loads(check.dump_history(history)), history)
 
 
@@ -78,6 +79,20 @@ class BuildTests(unittest.TestCase):
         self.assertLess(html.index("BACK"), html.index("WEEKLY"))
         self.assertEqual(html.count("Back after"), 1)
         self.assertEqual(build.build_new(shows[2:], status, history, 120), "")
+
+    def test_regularity_counts_current_silence_and_gaps_from_before_the_window(self):
+        status = {"checked": "2027-01-01", "entries": {"gone": {"latest": "2024-03-21"}}}
+        history = {"since": {"a": "2025-01-01", "b": "2025-01-01", "c": "2026-10-01"}, "episodes": {
+            "a": ["2026-10-01", "2026-10-08"], "c": ["2026-10-01", "2026-10-08"], "b": ["2025-02-28", "2026-12-20", "2026-12-27"]}}
+        self.assertEqual(build.regularity("a", status, history), (2, 638, True, 364))
+        self.assertEqual(build.regularity("b", status, history), (2, 660, False, 364))
+        self.assertEqual(build.regularity("c", status, history), (2, 85, False, 92))
+        self.assertEqual(build.regularity("gone", status, history)[:3], (0, 1016, False))
+
+    def test_every_show_appears_once_on_the_regularity_page(self):
+        html = build.build_regularity(SITE, load("shows"), load("status"), load("history"))
+        for s in load("shows"):
+            self.assertEqual(html.count(f'href="index.html#{s["id"]}"'), 1)
 
     def test_privacy_page_discloses_saved_stars(self):
         self.assertIn("localStorage", (ROOT / "assets" / "filter.js").read_text("utf8"))

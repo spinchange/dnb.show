@@ -15,6 +15,11 @@ STYLES = {"liquid": "Liquid", "jungle": "Jungle", "neuro": "Neurofunk", "deep": 
 DOWN_AFTER = 3
 NEW_DAYS = 7
 NEW_LIMIT = 6
+WEEKS = 52
+# A show needs this many days on record before its regularity means anything.
+MIN_RECORD_DAYS = 90
+GAP_GROUPS = [(21, "Never quiet for more than three weeks"), (45, "Back within about six weeks"),
+              (120, "Breaks of up to four months"), (None, "Longer breaks")]
 REPO_NOTE = "GitHub Pages"
 e = html.escape
 
@@ -95,7 +100,7 @@ def build_new(shows, status, history, quiet_days):
     return f'<section id="new"><h2>New this week</h2><ul>{"".join(cells)}</ul>{more}</section>'
 
 
-def page(site, title, description, body, script=""):
+def page(site, title, description, body, script="", path=""):
     token = site["cloudflare_analytics_token"]
     beacon = ""
     policy = "default-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'"
@@ -113,7 +118,18 @@ def page(site, title, description, body, script=""):
 <meta name="description" content="{e(description)}">
 <meta property="og:title" content="{e(title)}">
 <meta property="og:description" content="{e(description)}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="{e(site["domain"])}">
+<meta property="og:url" content="https://{e(site["domain"])}/{path}">
+<meta property="og:image" content="https://{e(site["domain"])}/card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A black vinyl record on yellow, with the words: Drum and bass radio and podcasts that are still going">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://{e(site["domain"])}/{path}">
+<link rel="icon" href="favicon.ico" sizes="32x32">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -142,7 +158,7 @@ def footer(site):
     contact = f' Spotted a dead link or a missing show? <a href="mailto:{e(mail)}">{e(mail)}</a>.' if mail else ""
     return (f'<footer class="in"><p>{e(site["domain"])} is an independent list of links. It hosts no audio, takes no payment for listings '
             f'and is not affiliated with the stations, shows or labels named here.{contact}</p>'
-            '<p><a href="index.html">Directory</a> &nbsp; <a href="privacy.html">Privacy and disclosures</a></p></footer>')
+            '<p><a href="index.html">Directory</a> &nbsp; <a href="regularity.html">How regularly shows post</a> &nbsp; <a href="privacy.html">Privacy and disclosures</a></p></footer>')
 
 
 def build_index(site, stations, shows, status, history):
@@ -172,7 +188,7 @@ def build_index(site, stations, shows, status, history):
 {build_new(shows, status, history, site["quiet_after_days"])}
 <section id="stations"><h2>Radio stations</h2><p>Streaming around the clock. The name goes to the station; the direct stream opens in your browser or a player such as VLC.</p>
 <ul>{"".join(station(s, get(s)) for s in stations)}</ul></section>
-<section id="shows"><h2>Podcasts and shows</h2><p>Most recently updated first.</p>
+<section id="shows"><h2>Podcasts and shows</h2><p>Most recently updated first. See also <a href="regularity.html">how regularly they post</a>.</p>
 <ul>{"".join(show(s, get(s)) for s in active)}</ul></section>
 {quiet_html}
 </main>
@@ -180,6 +196,94 @@ def build_index(site, stations, shows, status, history):
     return page(site, "dnb.show: drum and bass radio and podcasts",
                 "A hand-picked directory of drum and bass radio stations and podcasts, checked to make sure they are still going.",
                 body, '<script src="filter.js"></script>')
+
+
+def regularity(show_id, status, history):
+    """Return (days posted, longest gap, whether the gap is a minimum, days on record) for the past 52 weeks.
+
+    The gap includes the silence running up to today, and one that began before the window.
+    When the record starts mid-silence, the true gap is longer than we can see, so it is a minimum.
+    """
+    checked = status["checked"]
+    dates = history["episodes"].get(show_id, [])
+    latest = status["entries"].get(show_id, {}).get("latest")
+    if not dates and latest:
+        dates = [latest]
+    span = WEEKS * 7
+    since = history["since"].get(show_id)
+    points = ([since] if since and dates and since < dates[0] else []) + dates
+    gaps = [(days_between(a, b), a not in dates) for a, b in zip(points, points[1:] + [checked]) if days_between(b, checked) < span]
+    gap, minimum = max(gaps, default=(None, False))
+    return (sum(days_between(d, checked) < span for d in dates), gap, minimum,
+            min(span, days_between(since, checked)) if since else 0)
+
+
+def strip(name, show_id, checked, history, recorded):
+    """One mark per week with a post. The thin line covers the weeks we have a record for."""
+    weeks = {}
+    for d in history["episodes"].get(show_id, []):
+        week = days_between(d, checked) // 7
+        if week < WEEKS:
+            weeks[week] = weeks.get(week, 0) + 1
+    step = 100 / WEEKS
+    marks = []
+    for week, days in sorted(weeks.items(), reverse=True):
+        start = dt.date.fromisoformat(checked) - dt.timedelta(days=week * 7 + 6)
+        label = f"Week from {start.day} {start:%B %Y}: posted on {days} day{'s' if days > 1 else ''}"
+        marks.append(f'<rect class="on" x="{(WEEKS - 1 - week) * step + 0.2:.2f}%" width="{step - 0.4:.2f}%" height="100%" rx="2"><title>{label}</title></rect>')
+    left = 100 - recorded / (WEEKS * 7) * 100
+    return (f'<svg class="strip" role="img" aria-label="{e(name)}: posted in {len(weeks)} of the past {WEEKS} weeks">'
+            f'<rect class="rec" x="{left:.2f}%" y="9" width="{100 - left:.2f}%" height="2"/>{"".join(marks)}</svg>')
+
+
+def month_axis(checked):
+    end = dt.date.fromisoformat(checked)
+    labels = []
+    for back in range(12, -1, -1):
+        year, month = divmod(end.year * 12 + end.month - 1 - back, 12)
+        first = dt.date(year, month + 1, 1)
+        x = 100 - ((end - first).days + 1) / (WEEKS * 7) * 100
+        if 0 <= x <= 95:
+            labels.append(f'<text x="{x:.2f}%" y="14">{first:%b}</text>')
+    return f'<div class="row axis" aria-hidden="true"><svg class="strip">{"".join(labels)}</svg></div>'
+
+
+def build_regularity(site, shows, status, history):
+    checked = status["checked"]
+    groups = {title: [] for _, title in GAP_GROUPS}
+    early = []
+    for s in shows:
+        posted, gap, minimum, recorded = regularity(s["id"], status, history)
+        row = (gap if gap is not None else 9999, s["name"].lower(), s, posted, gap, minimum, recorded)
+        if gap is None or (recorded < MIN_RECORD_DAYS and gap <= 120):
+            early.append(row)
+        else:
+            groups[next(title for limit, title in GAP_GROUPS if limit is None or gap <= limit)].append(row)
+
+    def rows(group):
+        out = []
+        for _, _, s, posted, gap, minimum, recorded in sorted(group, key=lambda r: r[:2]):
+            if group is early:
+                text = f'On record since {nice_date(history["since"][s["id"]])}' if s["id"] in history["since"] else "No record yet"
+            else:
+                text = f'Longest gap {"over " if minimum else ""}{gap} days<span>Posted on {posted} day{"" if posted == 1 else "s"}</span>'
+            out.append(f'<div class="row"><a href="index.html#{e(s["id"])}">{e(s["name"])}</a>{strip(s["name"], s["id"], checked, history, recorded)}<p>{text}</p></div>')
+        return month_axis(checked) + "".join(out)
+
+    sections = "".join(f"<h2>{title}</h2>{rows(group)}" for title, group in groups.items() if group)
+    if early:
+        sections += f"<h2>Too early to say</h2><p>These feeds list only recent episodes, so there are under {MIN_RECORD_DAYS} days on record so far.</p>{rows(early)}"
+    steady = len(groups[GAP_GROUPS[0][1]])
+    body = f"""<main class="in text reg">
+<h1>How regularly shows post</h1>
+<p>{steady} of {len(shows)} shows never went quiet for more than three weeks in the past year. Each mark is a week with something new, and a blank stretch is a break. Shows are ordered by their longest gap, including any gap running now.</p>
+{sections}
+<h2>About these dates</h2>
+<p>Dates come from each show's own feed, up to {nice_date(checked)}. The thin line shows how far back our record goes. Where it is missing, we have no data, which is not the same as silence. Some labels post single tracks in the same feed, and those can count as posts.</p>
+</main>
+{footer(site)}"""
+    return page(site, "How regularly drum and bass shows post: dnb.show",
+                "A year of posting history for every drum and bass podcast and show on dnb.show, ordered by longest gap.", body, path="regularity.html")
 
 
 def build_privacy(site):
@@ -212,7 +316,7 @@ def build_privacy(site):
 {contact}
 </main>
 {footer(site)}"""
-    return page(site, "Privacy and disclosures: dnb.show", "What dnb.show collects, who hosts it and how listings are chosen.", body)
+    return page(site, "Privacy and disclosures: dnb.show", "What dnb.show collects, who hosts it and how listings are chosen.", body, path="privacy.html")
 
 
 def main():
@@ -231,6 +335,7 @@ def main():
     shutil.copytree(ROOT / "assets", dist)
     write = lambda name, text: (dist / name).write_text(text, "utf8", newline="\n")
     write("index.html", build_index(site, stations, shows, status, history))
+    write("regularity.html", build_regularity(site, shows, status, history))
     write("privacy.html", build_privacy(site))
     write("CNAME", site["domain"] + "\n")
     print(f"Built {len(stations)} stations and {len(shows)} shows into {dist}")
