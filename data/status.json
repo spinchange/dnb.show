@@ -29,6 +29,10 @@
    "ok": "2027-01-01",
    "fails": 0
   },
+  "hearme-dark-dnb": {
+   "ok": "2027-01-01",
+   "fails": 0
+  },
   "infrared": {
    "ok": "2027-01-01",
    "fails": 0
@@ -199,8 +203,7 @@
    "latest": "2026-12-26",
    "title": "Kongkast - Collab-Series - A Cup of Tea with Soukah - Ep. 35",
    "ok": "2027-01-01",
-   "fails": 1,
-   "error": "ParseError: mismatched tag: line 93, column 2"
+   "fails": 0
   },
   "east-forms": {
    "latest": "2026-12-17",
