@@ -40,6 +40,14 @@ def item(entry, side):
             f'<p>{e(entry["about"])}</p>{meta}</div><div class="side">{side}</div></li>')
 
 
+def episode(status, limit):
+    """The latest episode's title, linked to its own page when the feed gave one."""
+    title = status.get("title", "")
+    text = e(title if len(title) <= limit else title[:limit - 2].rstrip() + "…")
+    url = status.get("link", "")
+    return f'<a href="{e(url)}">{text}</a>' if text and url.startswith(("https://", "http://")) else text
+
+
 def station(entry, status):
     if not status.get("ok"):
         state = '<b class="off">Not confirmed yet</b>'
@@ -54,8 +62,7 @@ def show(entry, status):
     latest = status.get("latest")
     state = f'<b>Latest {nice_date(latest)}</b>' if latest else '<b class="off">Date not confirmed</b>'
     if status.get("title"):
-        title = status["title"]
-        state += f'<div class="meta">{e(title if len(title) <= 90 else title[:88].rstrip() + "…")}</div>'
+        state += f'<div class="meta">{episode(status, 90)}</div>'
     links = dict(entry.get("links", {}))
     if not entry["feed"].startswith("bbc:"):
         links["RSS"] = entry["feed"]
@@ -86,16 +93,15 @@ def build_new(shows, status, history, quiet_days):
         if not latest or days_between(latest, status["checked"]) >= NEW_DAYS:
             continue
         gap = silence_before(latest, history["episodes"].get(s["id"], []))
-        rows.append((bool(gap and gap > quiet_days), latest, s, entry.get("title", ""), gap))
+        rows.append((bool(gap and gap > quiet_days), latest, s, episode(entry, 70), gap))
     if not rows:
         return ""
     rows.sort(key=lambda row: row[:2], reverse=True)
     cells = []
     for back, latest, s, title, gap in rows[:NEW_LIMIT]:
-        title = title if len(title) <= 70 else title[:68].rstrip() + "…"
         note = f'<b class="back">Back after {gap} days</b>' if back else ""
         day = dt.date.fromisoformat(latest)
-        cells.append(f'<li>{note}<a href="#{e(s["id"])}">{e(s["name"])}</a><span>{e(title)}</span><span>{day:%A} {day.day} {day:%B}</span></li>')
+        cells.append(f'<li>{note}<a href="#{e(s["id"])}">{e(s["name"])}</a><span>{title}</span><span>{day:%A} {day.day} {day:%B}</span></li>')
     more = f'<p class="more">And {len(rows) - NEW_LIMIT} more in the list below.</p>' if len(rows) > NEW_LIMIT else ""
     return f'<section id="new"><h2>New this week</h2><ul>{"".join(cells)}</ul>{more}</section>'
 

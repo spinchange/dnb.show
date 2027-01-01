@@ -1,6 +1,6 @@
 {
  "stations": {
-  "2027-01-01": {"bassdrive": [7, 7], "jungletrain": [7, 7], "kool-fm": [7, 7], "dnbradio": [7, 7], "rude-fm": [7, 7], "different-drumz": [7, 7], "neurofunk-radio": [7, 7], "infrared": [7, 7], "original-kool-archives": [7, 7], "futuredrumz": [7, 7], "eruption": [7, 7], "strictly-ragga-jungle": [7, 7], "nr1-dnb": [7, 7], "drumbase-space": [7, 7], "liquid-dnb": [7, 7], "kniteforce": [7, 7], "hack-the-planet-radio": [7, 7], "hearme-dark-dnb": [3, 3]}
+  "2027-01-01": {"bassdrive": [9, 9], "jungletrain": [9, 9], "kool-fm": [9, 9], "dnbradio": [9, 9], "rude-fm": [9, 9], "different-drumz": [9, 9], "neurofunk-radio": [9, 9], "infrared": [9, 9], "original-kool-archives": [9, 9], "futuredrumz": [9, 9], "eruption": [9, 9], "strictly-ragga-jungle": [9, 9], "nr1-dnb": [9, 9], "drumbase-space": [9, 9], "liquid-dnb": [9, 9], "kniteforce": [9, 9], "hack-the-planet-radio": [9, 9], "hearme-dark-dnb": [5, 5]}
  },
  "episodes": {
   "additions": ["2026-11-29", "2026-12-09", "2026-12-12"],

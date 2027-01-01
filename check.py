@@ -11,6 +11,7 @@ import http.client
 import json
 import pathlib
 import re
+import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
 
@@ -25,6 +26,17 @@ def fetch(url, limit):
     request = urllib.request.Request(url, headers=HEADERS)
     with urllib.request.urlopen(request, timeout=20) as response:
         return response.headers.get_content_type(), response.read(limit)
+
+
+def opens(url):
+    """False for pages that are gone or never answer. Sites that refuse bots still work for people."""
+    try:
+        fetch(url, 1)
+        return True
+    except urllib.error.HTTPError as error:
+        return error.code in (401, 403, 405, 429)
+    except Exception:
+        return False
 
 
 def is_audio(content_type, body):
@@ -51,26 +63,36 @@ def parse_date(text):
     return parsed if parsed.tzinfo else parsed.replace(tzinfo=dt.timezone.utc)
 
 
+def episode_link(item, homepages):
+    """The item's own web page, or "" when the feed gives none or only repeats the show's homepage."""
+    link = (item.findtext("link") or "").strip()
+    if not re.match(r"https?://[^\s/]+/", link) or link.rstrip("/") in homepages:
+        return ""
+    return link
+
+
 def find_episodes(xml, match=None, now=None):
-    """Return (date, title) for each published item whose title fits `match`, newest first."""
+    """Return (date, title, link) for each published item whose title fits `match`, newest first."""
     now = now or dt.datetime.now(dt.timezone.utc)
     episodes = []
-    for item in ET.fromstring(xml).iter("item"):
+    root = ET.fromstring(xml)
+    homepages = {(link.text or "").strip().rstrip("/") for link in root.findall("channel/link")}
+    for item in root.iter("item"):
         title = re.sub(r"\s+", " ", item.findtext("title") or "").strip()
         date = parse_date(item.findtext("pubDate"))
         if date and date <= now + dt.timedelta(days=1) and (not match or re.search(match, title, re.I)):
-            episodes.append((date.date().isoformat(), title, date))
+            episodes.append((date.date().isoformat(), title, date, episode_link(item, homepages)))
     if not episodes:
         raise ValueError("no matching episodes")
     episodes.sort(key=lambda episode: episode[2], reverse=True)
-    return [(day, title) for day, title, _ in episodes]
+    return [(day, title, link) for day, title, _, link in episodes]
 
 
 def find_bbc(page, today):
     dates = [d for d in re.findall(r'"release":\{"date":"(\d{4}-\d\d-\d\d)', page) if d <= today]
     if not dates:
         raise ValueError("no episode dates on page")
-    return [(date, "") for date in sorted(set(dates), reverse=True)]
+    return [(date, "", "") for date in sorted(set(dates), reverse=True)]
 
 
 def check_show(show, today):
@@ -81,8 +103,9 @@ def check_show(show, today):
         else:
             _, body = fetch(show["feed"], MAX_FEED_BYTES)
             episodes = find_episodes(body, show.get("match"))
-        date, title = episodes[0]
-        return {"latest": date, "title": title}, None, [day for day, _ in episodes]
+        date, title, link = episodes[0]
+        link = link if link and opens(link) else ""
+        return {"latest": date, "title": title, "link": link}, None, [episode[0] for episode in episodes]
     except Exception as error:
         return {}, f"{type(error).__name__}: {error}"[:120], []
 
