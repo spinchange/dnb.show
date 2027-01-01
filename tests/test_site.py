@@ -11,6 +11,7 @@ ROOT = pathlib.Path(__file__).parents[1]
 sys.path.insert(0, str(ROOT))
 import build
 import check
+import monthly
 
 NOW = dt.datetime(2027, 1, 1, tzinfo=dt.timezone.utc)
 FEED = """<rss><channel><link>https://example.com/show</link>
@@ -24,6 +25,46 @@ SITE = {"domain": "dnb.show", "contact_email": "a@example.com", "cloudflare_anal
 
 def load(name):
     return json.loads((ROOT / "data" / f"{name}.json").read_text("utf8"))
+
+
+class MonthlyTests(unittest.TestCase):
+    STATION = {"id": "s", "name": "Station", "url": "https://s.test/"}
+    SHOW = {"id": "p", "name": "Show", "url": "https://p.test/", "links": {"Spotify": "https://x.test/"}}
+
+    def report(self, station, show, results=(), today=dt.date(2027, 2, 1), checked="2027-02-01"):
+        status = {"checked": checked, "entries": {"s": station, "p": show}}
+        return monthly.report([self.STATION], [self.SHOW], status, list(results), 120, today)
+
+    def test_lists_only_what_needs_attention(self):
+        fine = self.report({"ok": "2027-02-01", "fails": 2}, {"ok": "2027-02-01", "fails": 0, "latest": "2027-01-20"},
+                           [("Station", "https://s.test/", "ok", "")])
+        self.assertIn("1 of 1 links opened normally", fine)
+        self.assertEqual(fine.count("## "), 1)
+        bad = self.report({"ok": "2027-01-10", "fails": 3}, {"ok": "2027-02-01", "fails": 0, "latest": "2026-09-01"},
+                          [("Station", "https://s.test/", "broken", "error 404")])
+        for text in ("last heard 10 January 2027", "latest episode 1 September 2026", "- [ ] [Station](https://s.test/): error 404"):
+            self.assertIn(text, bad)
+
+    def test_quarterly_search_and_stalled_daily_check(self):
+        good = {"ok": "2027-02-01", "fails": 0, "latest": "2027-01-20"}
+        self.assertNotIn("Quarterly", self.report(good, good))
+        self.assertIn("Quarterly", self.report(good, good, today=dt.date(2027, 4, 1), checked="2027-04-01"))
+        self.assertIn("daily check last ran on 20 January", self.report(good, good, checked="2027-01-20"))
+
+    def test_every_link_is_covered(self):
+        self.assertEqual([label for label, _ in monthly.page_links([self.STATION], [self.SHOW])], ["Station", "Show", "Show on Spotify"])
+
+    def test_probe_tells_moved_refused_and_broken_apart(self):
+        def reply(landed):
+            response = unittest.mock.MagicMock()
+            response.__enter__.return_value.geturl.return_value = landed
+            return response
+        http = lambda code: urllib.error.HTTPError("https://s.test", code, "", {}, None)
+        for answer, kind in ((reply("https://www.s.test/home"), "ok"), (reply("https://blog.s.test/"), "ok"),
+                             (reply("https://parked.test/"), "moved"), (reply("https://nots.test/"), "moved"),
+                             (http(403), "refused"), (http(404), "broken"), (urllib.error.URLError(TimeoutError()), "broken")):
+            with unittest.mock.patch("urllib.request.urlopen", side_effect=[answer]):
+                self.assertEqual(monthly.probe_once("https://s.test/")[0], kind)
 
 
 class CheckTests(unittest.TestCase):

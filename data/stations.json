@@ -15,6 +15,6 @@
   {"id": "nr1-dnb", "name": "NR1 DNB", "url": "https://listen-nr1dnb.com/", "stream": "https://radio.listen-nr1dnb.com/listen/nr1_dnb_radio/radio.mp3", "about": "Norwich crew of 20-plus DJs and MCs. Live on Fridays, stream all week.", "styles": []},
   {"id": "drumbase-space", "name": "DrumBase.Space", "url": "https://drumbase.space/", "stream": "https://radio.drumbase.space/listen/drumbase.space/radio.mp3", "about": "Community station with live DJs on a worldwide rota.", "styles": []},
   {"id": "liquid-dnb", "name": "Liquid DnB", "url": "https://liquid-dnb.com/", "stream": "https://antares.dribbcast.com/proxy/dave1/stream/", "about": "Liquid and intelligent drum and bass, nothing else.", "styles": ["liquid"]},
-  {"id": "kniteforce", "name": "Kniteforce Radio", "url": "https://kniteforce-radio.com/", "stream": "https://kniteforce.out.airtime.pro/kniteforce_a", "about": "From the hardcore label. Breakbeat hardcore first, with jungle alongside.", "styles": ["jungle"]},
+  {"id": "kniteforce", "name": "Kniteforce Radio", "url": "https://kniteforceradio.com/", "stream": "https://kniteforce.out.airtime.pro/kniteforce_a", "about": "From the hardcore label. Breakbeat hardcore first, with jungle alongside.", "styles": ["jungle"]},
   {"id": "hack-the-planet-radio", "name": "Hack The Planet Radio", "url": "https://hacktheplanetdnb.com/", "stream": "https://hacktheplanetdnb.com/listen/hack_the_planet_radio/radio.mp3", "about": "The stream behind DJ Pfeif's long-running Saturday night FM show.", "styles": ["liquid", "deep"]}
 ]

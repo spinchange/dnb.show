@@ -1,0 +1,38 @@
+name: Monthly review list
+
+on:
+  schedule:
+    - cron: "43 8 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: monthly
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      OWNER: ${{ github.repository_owner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python monthly.py > review.md
+      - run: cat review.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Open this month's issue, unless it exists
+        run: |
+          title="Review for $(date -u +'%B %Y')"
+          count=$(gh issue list --state all --limit 200 --json title | jq --arg t "$title" '[.[] | select(.title == $t)] | length')
+          if [ "$count" -gt 0 ]; then
+            echo "$title already exists, so its ticks are left alone. The fresh list is in this run's summary."
+          else
+            gh issue create --title "$title" --body-file review.md --assignee "$OWNER"
+          fi

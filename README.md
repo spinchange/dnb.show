@@ -17,7 +17,11 @@ Edit `data/stations.json` or `data/shows.json`, one entry per line. Stations app
     python -m http.server -d dist
     python -m unittest discover -s tests
 
-`check.py` tests each stream and feed and writes `data/status.json`. It also adds to `data/history.json`: station checks per day as `[passed, total]`, and every episode date seen, going back up to a year in each feed. `since` is how far back each feed let us see, so the regularity page can tell "no data" from "silent". Do not delete the history, since station uptime cannot be rebuilt. A station is only shown as down after three failed checks in a row. It does not check homepages. The latest episode's title links to its own page when the feed gives one that opens.
+`check.py` tests each stream and feed and writes `data/status.json`. It also adds to `data/history.json`: station checks per day as `[passed, total]`, and every episode date seen, going back up to a year in each feed. `since` is how far back each feed let us see, so the regularity page can tell "no data" from "silent". Do not delete the history, since station uptime cannot be rebuilt. A station is only shown as down after three failed checks in a row. Homepages are left to the monthly review. The latest episode's title links to its own page when the feed gives one that opens.
+
+## Monthly review
+
+`.github/workflows/monthly.yml` runs `monthly.py` on the 1st and opens an issue listing stations that are down, shows that have gone quiet, and homepages or other links that are broken or now lead to another site. It changes nothing on the site. Running it again in the same month leaves the existing issue alone and puts the fresh list in the run's summary.
 
 ## Settings
 
