@@ -1,0 +1,30 @@
+# dnb.show
+
+A hand-picked directory of drum and bass radio stations and podcasts. Static site, Python standard library only, no dependencies.
+
+## Change the list
+
+Edit `data/stations.json` or `data/shows.json`, one entry per line. Stations appear in file order. Shows sort themselves by newest episode, and move to "Gone quiet" after `quiet_after_days` without one.
+
+- `styles`: any of `liquid`, `jungle`, `neuro`, `deep`, `talk`, or none.
+- `feed`: the RSS feed used for the latest-episode date. For SoundCloud it is `https://feeds.soundcloud.com/users/soundcloud:users:USER_ID/sounds.rss`.
+- `match`: optional. Only count feed items whose title matches, for labels that mix singles and podcasts in one feed.
+
+## Run it
+
+    python check.py
+    python build.py
+    python -m http.server -d dist
+    python -m unittest discover -s tests
+
+`check.py` tests each stream and feed and writes `data/status.json`. A station is only shown as down after three failed checks in a row. It does not check homepages.
+
+## Settings
+
+`data/site.json` holds the contact address and the Cloudflare Web Analytics token. Adding the token turns on both the script and its section of the privacy page. Update `privacy_updated` when you do. `build.py --release` refuses to run without a contact address.
+
+## Publishing
+
+`.github/workflows/publish.yml` checks, builds and deploys to GitHub Pages on each push and every morning. In the repository settings, set Pages to deploy from GitHub Actions and the custom domain to `dnb.show`.
+
+The font is Archivo, under the SIL Open Font License (`assets/fonts/OFL.txt`).

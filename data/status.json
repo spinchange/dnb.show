@@ -1,0 +1,235 @@
+{
+ "checked": "2027-01-01",
+ "entries": {
+  "bassdrive": {
+   "ok": "2027-01-01",
+   "fails": 0
+  },
+  "jungletrain": {
+   "ok": "2027-01-01",
+   "fails": 0
+  },
+  "kool-fm": {
+   "ok": "2027-01-01",
+   "fails": 0
+  },
+  "dnbradio": {
+   "ok": "2027-01-01",
+   "fails": 0
+  },
+  "rude-fm": {
+   "ok": "2027-01-01",
+   "fails": 0
+  },
+  "different-drumz": {
+   "ok": "2027-01-01",
+   "fails": 0
+  },
+  "neurofunk-radio": {
+   "ok": "2027-01-01",
+   "fails": 0
+  },
+  "infrared": {
+   "ok": "2027-01-01",
+   "fails": 0
+  },
+  "original-kool-archives": {
+   "ok": "2027-01-01",
+   "fails": 0
+  },
+  "futuredrumz": {
+   "ok": "2027-01-01",
+   "fails": 0
+  },
+  "eruption": {
+   "ok": "2027-01-01",
+   "fails": 0
+  },
+  "strictly-ragga-jungle": {
+   "ok": "2027-01-01",
+   "fails": 0
+  },
+  "nr1-dnb": {
+   "ok": "2027-01-01",
+   "fails": 0
+  },
+  "drumbase-space": {
+   "ok": "2027-01-01",
+   "fails": 0
+  },
+  "liquid-dnb": {
+   "ok": "2027-01-01",
+   "fails": 0
+  },
+  "kniteforce": {
+   "ok": "2027-01-01",
+   "fails": 0
+  },
+  "hack-the-planet-radio": {
+   "ok": "2027-01-01",
+   "fails": 0
+  },
+  "vision-radio": {
+   "latest": "2026-12-30",
+   "title": "VISION Radio S06E52",
+   "ok": "2027-01-01",
+   "fails": 0
+  },
+  "skankandbass": {
+   "latest": "2026-12-19",
+   "title": "IYRE - Iaja",
+   "ok": "2027-01-01",
+   "fails": 0
+  },
+  "radio-1-dnb": {
+   "latest": "2026-12-26",
+   "title": "",
+   "ok": "2027-01-01",
+   "fails": 0
+  },
+  "metalheadz-kool": {
+   "latest": "2026-12-18",
+   "title": "Metalheadz on Kool FM with EIJER and Heist - 17 December 2026",
+   "ok": "2027-01-01",
+   "fails": 0
+  },
+  "bad-syntax": {
+   "latest": "2026-12-31",
+   "title": "Aneuron (Baddest of 2026) + Nox (Jungle Bells Recap) – Best Drum and Bass Podcast #626 [Sponsored by Echo Base]",
+   "ok": "2027-01-01",
+   "fails": 0
+  },
+  "hack-the-planet": {
+   "latest": "2026-12-27",
+   "title": "Hack The Planet 626 on 12-26-26 - Deep, Distracted, and Distant Drum & Bass",
+   "ok": "2027-01-01",
+   "fails": 0
+  },
+  "alpha-rhythm": {
+   "latest": "2026-12-20",
+   "title": "Podcast 438 - 'Top 26 Songs of 2026'",
+   "ok": "2027-01-01",
+   "fails": 0
+  },
+  "v-podcast": {
+   "latest": "2026-12-08",
+   "title": "V Podcast 185 - Hosted by Bryan Gee",
+   "ok": "2027-01-01",
+   "fails": 0
+  },
+  "proud-eagle": {
+   "latest": "2026-12-30",
+   "title": "Nelver - Proud Eagle Radio Show #657 @ GOODBYE 2026 [Pirate Station Online] (30-12-2026)",
+   "ok": "2027-01-01",
+   "fails": 0
+  },
+  "eatbrain": {
+   "latest": "2026-11-25",
+   "title": "EATBRAIN Podcast 226 by FIGURE",
+   "ok": "2027-01-01",
+   "fails": 0
+  },
+  "blackout": {
+   "latest": "2026-12-31",
+   "title": "Blackout Podcast 128 - Best Of 2026 (Mixed by Merikan)",
+   "ok": "2027-01-01",
+   "fails": 0
+  },
+  "critical": {
+   "latest": "2026-11-06",
+   "title": "Critical Music Podcast 004 - Fonts",
+   "ok": "2027-01-01",
+   "fails": 0
+  },
+  "sunandbass": {
+   "latest": "2026-12-18",
+   "title": "SUNANDBASS Recordings 2026: Mixed by Zar",
+   "ok": "2027-01-01",
+   "fails": 0
+  },
+  "coffee-n-bass": {
+   "latest": "2026-12-18",
+   "title": "ritchey - coffee n bass : cup488",
+   "ok": "2027-01-01",
+   "fails": 0
+  },
+  "stress-factor": {
+   "latest": "2026-12-25",
+   "title": "Stress Factor Podcast 339 - DJ B-12 - December 2026 Christmas and New Years Holiday Drum and Bass Special",
+   "ok": "2027-01-01",
+   "fails": 0
+  },
+  "fast-soul-music": {
+   "latest": "2026-12-22",
+   "title": "Fast Soul Music Podcast Episode: 57",
+   "ok": "2027-01-01",
+   "fails": 0
+  },
+  "viper-radio": {
+   "latest": "2026-12-18",
+   "title": "Futurebound Presents Viper Radio Episode 064 - Xmas Special",
+   "ok": "2027-01-01",
+   "fails": 0
+  },
+  "warm-ears": {
+   "latest": "2026-12-27",
+   "title": "Warm Ears Show hosted by Elementrix @Bassdrive.com (27th Dec 2026)",
+   "ok": "2027-01-01",
+   "fails": 0
+  },
+  "colour-of-liquid": {
+   "latest": "2026-12-31",
+   "title": "Colour of Liquid #047 Best Of Podcasts 16-20 Part 2",
+   "ok": "2027-01-01",
+   "fails": 0
+  },
+  "renegade-riddims": {
+   "latest": "2026-12-18",
+   "title": "RENEGADE RIDDIMS: Casper Levy",
+   "ok": "2027-01-01",
+   "fails": 0
+  },
+  "dnb-podcast": {
+   "latest": "2026-12-29",
+   "title": "Guest Mix 65 - Paimon",
+   "ok": "2027-01-01",
+   "fails": 0
+  },
+  "kongkast": {
+   "latest": "2026-12-26",
+   "title": "Kongkast - Collab-Series - A Cup of Tea with Soukah - Ep. 35",
+   "ok": "2027-01-01",
+   "fails": 0
+  },
+  "east-forms": {
+   "latest": "2026-12-17",
+   "title": "Adam3 - BELLZ N BASS ver.2 // East Forms Drum & Bass",
+   "ok": "2027-01-01",
+   "fails": 0
+  },
+  "the40": {
+   "latest": "2026-12-04",
+   "title": "ICONS - dBridge (True To The Craft) 2003-2026 - d mix & Evolve",
+   "ok": "2027-01-01",
+   "fails": 0
+  },
+  "additions": {
+   "latest": "2026-12-12",
+   "title": "Son Joins Us Live - 12.12.26",
+   "ok": "2027-01-01",
+   "fails": 0
+  },
+  "hospital": {
+   "latest": "2024-03-21",
+   "title": "Hospital Podcast with Degs #500",
+   "ok": "2027-01-01",
+   "fails": 0
+  },
+  "john-b": {
+   "latest": "2026-04-13",
+   "title": "John B Podcast 208: Neurofunk and Heavy DNB Special 15.01.26",
+   "ok": "2027-01-01",
+   "fails": 0
+  }
+ }
+}
