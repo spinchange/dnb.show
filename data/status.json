@@ -165,9 +165,9 @@
    "fails": 0
   },
   "coffee-n-bass": {
-   "latest": "2026-12-18",
-   "title": "ritchey - coffee n bass : cup488",
-   "link": "https://dnbradio.com/listen?mix=58334",
+   "latest": "2027-01-01",
+   "title": "ritchey - Coffee & Bass",
+   "link": "https://dnbradio.com/listen?mix=58380",
    "ok": "2027-01-01",
    "fails": 0
   },
@@ -225,7 +225,8 @@
    "title": "Kongkast - Collab-Series - A Cup of Tea with Soukah - Ep. 35",
    "link": "",
    "ok": "2027-01-01",
-   "fails": 0
+   "fails": 1,
+   "error": "ParseError: mismatched tag: line 93, column 2"
   },
   "east-forms": {
    "latest": "2026-12-17",
