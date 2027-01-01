@@ -136,11 +136,13 @@ def page(site, title, description, body, script="", path=""):
 <link rel="icon" href="favicon.ico" sizes="32x32">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="app.webmanifest">
+<meta name="theme-color" content="#ffc61a">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 {body}
-{script}{beacon}
+{script}<script src="app.js" defer></script>{beacon}
 </body>
 </html>
 """
@@ -312,6 +314,8 @@ def build_privacy(site):
 <h2>Stars and sharing</h2>
 <p>When you star something, the list of stars is saved in your own browser, using local storage. It is never sent to us, and it does not follow you to other devices. Unstar everything or clear this site's data in your browser to remove it.</p>
 <p>Share buttons open your device's own share menu or copy a link. There are no social media widgets here.</p>
+<h2>Offline copy</h2>
+<p>Your browser saves a copy of this site's pages so they can open without a connection, whether or not you install it as an app. The copy stays on your device. Clear this site's data in your browser to remove it.</p>
 <h2>Hosting</h2>
 <p>The site is hosted on {REPO_NOTE}. GitHub logs visitors' IP addresses for security purposes. We do not have access to those logs. See <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>.</p>
 <h2>Links to other sites</h2>

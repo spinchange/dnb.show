@@ -158,6 +158,20 @@ class BuildTests(unittest.TestCase):
         for link in ("", "javascript:alert(1)"):
             self.assertEqual(build.episode({"title": "A", "link": link}, 90), "A")
 
+    def test_installable_and_every_offline_file_exists(self):
+        manifest = json.loads((ROOT / "assets" / "app.webmanifest").read_text("utf8"))
+        for icon in manifest["icons"]:
+            png = (ROOT / "assets" / icon["src"]).read_bytes()
+            size = f'{int.from_bytes(png[16:20], "big")}x{int.from_bytes(png[20:24], "big")}'
+            self.assertEqual(size, icon["sizes"])
+        # One missing file would stop the offline copy from installing at all.
+        listed = re.search(r"FILES = \[(.*?)\]", (ROOT / "assets" / "sw.js").read_text("utf8"), re.S)[1]
+        for path in re.findall(r"'/([^']*)'", listed):
+            self.assertTrue(path in ("", "regularity.html", "privacy.html") or (ROOT / "assets" / path).is_file(), path)
+        html = build.build_privacy(SITE)
+        for text in ('rel="manifest"', 'src="app.js"', "Offline copy"):
+            self.assertIn(text, html)
+
     def test_data_is_well_formed(self):
         entries = load("stations") + load("shows")
         self.assertEqual(len({s["id"] for s in entries}), len(entries))

@@ -23,6 +23,10 @@ Edit `data/stations.json` or `data/shows.json`, one entry per line. Stations app
 
 `.github/workflows/monthly.yml` runs `monthly.py` on the 1st and opens an issue listing stations that are down, shows that have gone quiet, and homepages or other links that are broken or now lead to another site. It changes nothing on the site. Running it again in the same month leaves the existing issue alone and puts the fresh list in the run's summary.
 
+## Installing and offline use
+
+`assets/app.webmanifest` and `assets/sw.js` make the site installable. The service worker always tries the network first and uses its saved copy only when offline or very slow. A new page or asset needed offline must be added to `FILES` in `sw.js`.
+
 ## Settings
 
 `data/site.json` holds the contact address and the Cloudflare Web Analytics token. Adding the token turns on both the script and its section of the privacy page. Update `privacy_updated` when you do. `build.py --release` refuses to run without a contact address.
