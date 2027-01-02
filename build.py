@@ -4,6 +4,7 @@ Standard library only. Run: python build.py   (add --release for the published b
 """
 import argparse
 import datetime as dt
+import hashlib
 import html
 import json
 import pathlib
@@ -21,6 +22,10 @@ MIN_RECORD_DAYS = 90
 GAP_GROUPS = [(21, "Never quiet for more than three weeks"), (45, "Back within about six weeks"),
               (120, "Breaks of up to four months"), (None, "Longer breaks")]
 REPO_NOTE = "GitHub Pages"
+# For each kind of listing: how its own page describes it, the main link, the heading over its links, and a short name.
+KINDS = {"stations": ("Drum and bass radio", "Open the station", "Listen", "Radio"), "shows": ("Drum and bass show", "Open the show", "Listen", "Show"),
+         "channels": ("Drum and bass on YouTube", "Open on YouTube", "Watch", "YouTube")}
+MORE_LIMIT = 6
 e = html.escape
 
 
@@ -37,7 +42,7 @@ def item(entry, side):
     styles = entry["styles"]
     meta = f'<p class="meta">{e(", ".join(STYLES[s] for s in styles))}</p>' if styles else ""
     return (f'<li id="{e(entry["id"])}" data-styles="{" ".join(styles)}"><div><h3><a href="{e(entry["url"])}">{e(entry["name"])}</a></h3>'
-            f'<p>{e(entry["about"])}</p>{meta}</div><div class="side">{side}</div></li>')
+            f'<p>{e(entry["about"])}</p>{meta}</div><div class="side">{side}{link(entry["id"], "Details", "Details about " + entry["name"])}</div></li>')
 
 
 def episode(status, limit):
@@ -48,17 +53,17 @@ def episode(status, limit):
     return f'<a href="{e(url)}">{text}</a>' if text and url.startswith(("https://", "http://")) else text
 
 
-def station(entry, status):
+def station_side(entry, status):
     if not status.get("ok"):
         state = '<b class="off">Not confirmed yet</b>'
     elif status["fails"] >= DOWN_AFTER:
         state = f'<b class="off">Not answering. Last heard {nice_date(status["ok"])}</b>'
     else:
         state = f'<b>On air, checked {nice_date(status["ok"])}</b>'
-    return item(entry, state + link(entry["stream"], "Direct stream", f'{entry["name"]} direct stream'))
+    return state + link(entry["stream"], "Direct stream", f'{entry["name"]} direct stream')
 
 
-def show(entry, status):
+def show_side(entry, status):
     latest = status.get("latest")
     state = f'<b>Latest {nice_date(latest)}</b>' if latest else '<b class="off">Date not confirmed</b>'
     if status.get("title"):
@@ -66,15 +71,27 @@ def show(entry, status):
     links = dict(entry.get("links", {}))
     if not entry["feed"].startswith("bbc:"):
         links["RSS"] = entry["feed"]
-    return item(entry, state + "".join(link(u, n, f'{entry["name"]} on {n}') for n, u in links.items()))
+    return state + "".join(link(u, n, f'{entry["name"]} on {n}') for n, u in links.items())
 
 
-def channel(entry, status):
+def channel_side(entry, status):
     latest = status.get("latest")
     state = f'<b>Latest video {nice_date(latest)}</b>' if latest else '<b class="off">Date not confirmed</b>'
     if status.get("title"):
         state += f'<div class="meta">{episode(status, 90)}</div>'
-    return item(entry, state + link(entry["feed"], "RSS", f'{entry["name"]} on RSS'))
+    return state + link(entry["feed"], "RSS", f'{entry["name"]} on RSS')
+
+
+def station(entry, status):
+    return item(entry, station_side(entry, status))
+
+
+def show(entry, status):
+    return item(entry, show_side(entry, status))
+
+
+def channel(entry, status):
+    return item(entry, channel_side(entry, status))
 
 
 def is_quiet(status, checked, days):
@@ -111,10 +128,11 @@ def build_new(shows, status, history, quiet_days):
         day = dt.date.fromisoformat(latest)
         cells.append(f'<li>{note}<a href="#{e(s["id"])}">{e(s["name"])}</a><span>{title}</span><span>{day:%A} {day.day} {day:%B}</span></li>')
     more = f'<p class="more">And {len(rows) - NEW_LIMIT} more in the list below.</p>' if len(rows) > NEW_LIMIT else ""
-    return f'<section id="new"><h2>New this week</h2><ul>{"".join(cells)}</ul>{more}</section>'
+    return f'<section id="new" class="cards"><h2>New this week</h2><ul>{"".join(cells)}</ul>{more}</section>'
 
 
-def page(site, title, description, body, script="", path=""):
+def page(site, title, description, body, script="", path="", card="card.png?v=2",
+         card_text="A black vinyl record on yellow, with the words: Drum and bass radio and podcasts, still going strong"):
     token = site["cloudflare_analytics_token"]
     beacon = ""
     policy = "default-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'"
@@ -135,10 +153,10 @@ def page(site, title, description, body, script="", path=""):
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="{e(site["domain"])}">
 <meta property="og:url" content="https://{e(site["domain"])}/{path}">
-<meta property="og:image" content="https://{e(site["domain"])}/card.png?v=2">
+<meta property="og:image" content="https://{e(site["domain"])}/{e(card)}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="A black vinyl record on yellow, with the words: Drum and bass radio and podcasts, still going strong">
+<meta property="og:image:alt" content="{e(card_text)}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://{e(site["domain"])}/{path}">
 <link rel="icon" href="favicon.ico" sizes="32x32">
@@ -213,7 +231,7 @@ def build_index(site, stations, shows, channels, status, history):
 {footer(site)}"""
     return page(site, "dnb.show: drum and bass radio and podcasts",
                 "A hand-picked directory of drum and bass radio stations and podcasts, checked to make sure they are still going.",
-                body, '<script src="filter.js"></script>')
+                body, '<script src="share.js"></script><script src="filter.js"></script>')
 
 
 def regularity(show_id, status, history):
@@ -304,6 +322,75 @@ def build_regularity(site, shows, status, history):
                 "A year of posting history for every drum and bass podcast and show on dnb.show, ordered by longest gap.", body, path="regularity.html")
 
 
+def year_section(entry, status, history):
+    """A show's past year of posts, for its own page."""
+    posted, gap, minimum, recorded = regularity(entry["id"], status, history)
+    since = history["since"].get(entry["id"])
+    if not since:
+        return ""
+    days = f'{posted} day{"" if posted == 1 else "s"}'
+    period = "in the past year" if recorded >= WEEKS * 7 else f"since {nice_date(since)}, when our record starts"
+    text = f"Posted on {days} {period}." if posted else f"Nothing posted {period}."
+    if gap is not None and recorded >= MIN_RECORD_DAYS:
+        text += f' The longest gap was {"over " if minimum else ""}{gap} days.'
+    return (f'<section id="year"><h2>The past year</h2><p>{text} Each mark is a week with something new. '
+            f'<a href="regularity.html">Compare every show</a>.</p>{month_axis(status["checked"])}'
+            f'{strip(entry["name"], entry["id"], status["checked"], history, recorded)}</section>')
+
+
+def more_like(entry, kind, listings, status, quiet_days):
+    """Other working listings, closest in style first, then the same kind, then the next along so every page gets its turn."""
+    everything = [(k, other) for k in KINDS for other in listings[k]]
+    here = everything.index((kind, entry))
+    ranked = []
+    for place, (k, other) in enumerate(everything):
+        known = status["entries"].get(other["id"], {"fails": 0})
+        if other is entry or other.get("archive") or known["fails"] >= DOWN_AFTER or is_quiet(known, status["checked"], quiet_days):
+            continue
+        mine, theirs = set(entry["styles"]), set(other["styles"])
+        closeness = len(mine & theirs) / (len(mine | theirs) or 1)
+        ranked.append((-closeness, k != kind, (place - here) % len(everything), k, other))
+    return [(k, other) for _, _, _, k, other in sorted(ranked, key=lambda row: row[:3])[:MORE_LIMIT]]
+
+
+def build_entry(site, entry, kind, listings, status, history):
+    """A listing's own page, at dnb.show/ID."""
+    name, known = entry["name"], status["entries"].get(entry["id"], {"fails": 0})
+    what, action, heading, _ = KINDS[kind]
+    side = {"stations": station_side, "shows": show_side, "channels": channel_side}[kind](entry, known)
+    styles = f'<p class="meta">{e(", ".join(STYLES[s] for s in entry["styles"]))}</p>' if entry["styles"] else ""
+    more = "".join(f'<li><a href="{e(o["id"])}">{e(o["name"])}</a><span>{e(o["about"])}</span><span>{KINDS[k][3]}</span></li>'
+                   for k, o in more_like(entry, kind, listings, status, site["quiet_after_days"]))
+    mail = site["contact_email"]
+    yours = (f'<section id="yours"><h2>Is this yours?</h2><p>{e(site["domain"])} is an independent list, not run by or affiliated with {e(name)}. '
+             f'If something here is wrong, or you want it changed or removed, email <a href="mailto:{e(mail)}">{e(mail)}</a>.</p></section>') if mail else ""
+    picture = ROOT / "assets" / "cards" / f'{entry["id"]}.png'
+    # The fingerprint makes sharing sites fetch a card again when it changes.
+    card = {"card": f'cards/{entry["id"]}.png?v={hashlib.sha256(picture.read_bytes()).hexdigest()[:8]}',
+            "card_text": f"A black vinyl record on yellow, with the words: {name}. {what}."} if picture.exists() else {}
+    body = f"""<header class="top">{disc()}<div class="in">
+<p class="home"><a href="./">{e(site["domain"])}</a></p>
+<h1>{e(name)}</h1>
+<p>{e(entry["about"])}</p>
+<div class="do"><a class="go" href="{e(entry["url"])}">{action}</a><button type="button" id="share" hidden>Share</button></div>
+</div></header>
+<main class="in">
+<section id="now"><h2>{heading}</h2><div class="side">{side}</div>{styles}</section>
+{year_section(entry, status, history) if kind == "shows" else ""}
+<section id="more" class="cards"><h2>More to try</h2><ul>{more}</ul><p class="more"><a href="./">See the whole list</a></p></section>
+{yours}
+</main>
+{footer(site)}"""
+    return page(site, f"{name}: {what[0].lower()}{what[1:]} | {site['domain']}",
+                f'{entry["about"]} Listed on {site["domain"]}, a hand-picked directory of drum and bass radio and podcasts.',
+                body, '<script src="share.js"></script>', entry["id"], **card)
+
+
+def build_sitemap(site, paths):
+    urls = "".join(f"<url><loc>https://{e(site['domain'])}/{e(p)}</loc></url>\n" for p in paths)
+    return f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}</urlset>\n'
+
+
 def build_privacy(site, youtube=False):
     """The analytics wording follows the same setting that adds the analytics script."""
     domain, mail = e(site["domain"]), e(site["contact_email"])
@@ -328,7 +415,7 @@ def build_privacy(site, youtube=False):
 <p>When you star something, the list of stars is saved in your own browser, using local storage. It is never sent to us, and it does not follow you to other devices. Unstar everything or clear this site's data in your browser to remove it.</p>
 <p>Share buttons open your device's own share menu or copy a link. There are no social media widgets here.</p>
 <h2>Offline copy</h2>
-<p>Your browser saves a copy of this site's pages so they can open without a connection, whether or not you install it as an app. The copy stays on your device. Clear this site's data in your browser to remove it.</p>
+<p>Your browser saves a copy of this site's main pages, and any others you open, so they can open without a connection, whether or not you install it as an app. The copy stays on your device. Clear this site's data in your browser to remove it.</p>
 <h2>Hosting</h2>
 <p>The site is hosted on {REPO_NOTE}. GitHub logs visitors' IP addresses for security purposes. We do not have access to those logs. See <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>.</p>
 <h2>Links to other sites</h2>
@@ -360,6 +447,14 @@ def main():
     write("index.html", build_index(site, stations, shows, channels, status, history))
     write("regularity.html", build_regularity(site, shows, status, history))
     write("privacy.html", build_privacy(site, any("source" in entry for entry in status["entries"].values())))
+    listings = {"stations": stations, "shows": shows, "channels": channels}
+    for kind, entries in listings.items():
+        for entry in entries:
+            write(f'{entry["id"]}.html', build_entry(site, entry, kind, listings, status, history))
+            if not (ROOT / "assets" / "cards" / f'{entry["id"]}.png').exists():
+                print(f'Note: {entry["id"]} has no share card, so it uses the main one. Run cards.py to draw it.')
+    write("sitemap.xml", build_sitemap(site, ["", "regularity.html", "privacy.html"] + [s["id"] for s in stations + shows + channels]))
+    write("robots.txt", f"User-agent: *\nAllow: /\n\nSitemap: https://{site['domain']}/sitemap.xml\n")
     write("CNAME", site["domain"] + "\n")
     print(f"Built {len(stations)} stations and {len(shows)} shows and {len(channels)} channels into {dist}")
 

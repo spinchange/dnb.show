@@ -16,6 +16,10 @@ h1{margin:0 0 14px;max-width:11em;font-size:clamp(34px,5.2vw,58px);line-height:1
 .do{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;margin-top:20px}
 .do button{font:inherit;font-weight:650;min-height:44px;padding:0 18px;border:0;border-radius:3px;background:var(--black);color:#fff;cursor:pointer}
 .do a{padding:10px 0}
+.do .go{min-height:44px;padding:10px 18px;border-radius:3px;background:var(--black);color:#fff;text-decoration:none}
+.do .go+button{background:none;color:inherit;box-shadow:inset 0 0 0 1.5px}
+.top .home{font-size:16px}
+.home a{display:inline-block;padding:10px 0}
 .tools{display:flex;flex-wrap:wrap;gap:8px;padding-block:22px 0}
 .tools[hidden]{display:none}
 .tools input,.tools button{font:inherit;min-height:44px;border:1.5px solid var(--line);background:var(--bg);color:inherit;border-radius:3px;padding:0 14px}
@@ -39,14 +43,17 @@ li p{margin:3px 0 0;max-width:62ch}
 .side .meta a:hover{color:var(--link)}
 .side .off{color:var(--link)}
 .side a{display:inline-block;padding:5px 14px 5px 0}
-#new ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:0 32px;margin-top:12px}
-#new li{display:block;padding:12px 0}
-#new li>*{display:block;overflow-wrap:anywhere}
-#new li>a{font-weight:700;font-size:17px}
-#new a:hover{color:var(--link)}
-#new span{font-size:14px;color:var(--soft)}
-#new .back{width:max-content;padding:1px 8px;margin-bottom:4px;font-size:13px;background:var(--sun);color:var(--black)}
-#new .more{margin:0;color:var(--soft);font-size:14px}
+.cards ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:0 32px;margin-top:12px}
+.cards li{display:block;padding:12px 0}
+.cards li>*{display:block;overflow-wrap:anywhere}
+.cards li>a{font-weight:700;font-size:17px}
+.cards a:hover{color:var(--link)}
+.cards span{font-size:14px;color:var(--soft)}
+.cards .back{width:max-content;padding:1px 8px;margin-bottom:4px;font-size:13px;background:var(--sun);color:var(--black)}
+.cards .more{margin:0;color:var(--soft);font-size:14px}
+#now .side{font-size:17px;margin-top:10px}
+#now .meta{margin:4px 0}
+#year .strip{margin-top:4px}
 .reg .row{display:grid;grid-template-columns:210px minmax(0,1fr) 170px;gap:4px 24px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
 .reg .row>a{font-weight:650}
 .reg .row>a:hover{color:var(--link)}

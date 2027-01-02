@@ -43,16 +43,6 @@
       : 'Nothing matches. Try a different word or style.';
   };
 
-  const share = async (button, title, url) => {
-    if (navigator.share) {
-      try { await navigator.share({ title, url }); return; } catch (error) { if (error.name === 'AbortError') return; }
-    }
-    const label = button.dataset.label ||= button.textContent;
-    try { await navigator.clipboard.writeText(url); button.textContent = 'Link copied'; }
-    catch { button.textContent = 'Could not copy'; }
-    setTimeout(() => { button.textContent = label; }, 2000);
-  };
-
   const make = (text, label) => {
     const button = document.createElement('button');
     button.type = 'button';
@@ -60,7 +50,6 @@
     button.setAttribute('aria-label', label);
     return button;
   };
-  const home = location.origin + location.pathname;
   const painters = items.map(item => {
     const name = item.querySelector('h3').textContent;
     const star = make('', `Star ${name}`);
@@ -76,7 +65,7 @@
       paint();
       if (style === 'starred') apply();
     });
-    send.addEventListener('click', () => share(send, `${name} on dnb.show`, `${home}#${item.id}`));
+    send.addEventListener('click', () => share(send, `${name} on dnb.show`, `${location.origin}/${item.id}`));
     const row = document.createElement('div');
     row.className = 'act';
     row.append(star, send);
@@ -87,9 +76,6 @@
   // Keep two open tabs in step.
   addEventListener('storage', () => { stars = load(); painters.forEach(paint => paint()); apply(); });
 
-  const shareAll = document.getElementById('share');
-  shareAll.addEventListener('click', () => share(shareAll, document.title, home));
-  shareAll.hidden = false;
   search.addEventListener('input', apply);
   for (const button of buttons) button.addEventListener('click', () => {
     style = button.dataset.style;

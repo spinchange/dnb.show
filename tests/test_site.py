@@ -198,12 +198,43 @@ class BuildTests(unittest.TestCase):
         for text in ('rel="manifest"', 'src="app.js"', "Offline copy"):
             self.assertIn(text, html)
 
+    def test_every_listing_has_its_own_page(self):
+        listings = {kind: load(kind) for kind in build.KINDS}
+        names = {s["id"] for entries in listings.values() for s in entries}
+        for kind, entries in listings.items():
+            for s in entries:
+                html = build.build_entry(SITE, s, kind, listings, load("status"), load("history"))
+                self.assertIn(f'rel="canonical" href="https://dnb.show/{s["id"]}"', html)
+                self.assertIn(f'href="{build.e(s["url"])}"', html)
+                self.assertRegex(html, rf'og:image" content="https://dnb.show/cards/{s["id"]}\.png\?v=\w{{8}}"')
+                more = re.findall(r'<li><a href="([^"]+)"', html)
+                self.assertEqual(len(more), build.MORE_LIMIT)
+                self.assertLessEqual(set(more), names - {s["id"]})
+
+    def test_page_works_without_a_card_or_history(self):
+        new = {"id": "new", "name": "<New>", "url": "https://n.test/", "feed": "https://n.test/rss", "about": "A & B.", "styles": []}
+        html = build.build_entry(SITE, new, "shows", {"stations": [], "shows": [new], "channels": []},
+                                 {"checked": "2027-01-01", "entries": {}}, {"episodes": {}, "since": {}})
+        self.assertIn("/card.png?v=2", html)
+        self.assertNotIn("<New>", html)
+        self.assertNotIn("The past year", html)
+
+    def test_suggestions_skip_stations_that_are_down_and_quiet_shows(self):
+        make = lambda id: {"id": id, "styles": ["liquid"]}
+        listings = {"stations": [make("here"), make("down"), make("up")], "shows": [make("quiet")], "channels": [{**make("old"), "archive": True}]}
+        status = {"checked": "2027-01-01", "entries": {"down": {"fails": 3}, "up": {"fails": 0}, "quiet": {"fails": 0, "latest": "2026-01-01"}}}
+        found = build.more_like(listings["stations"][0], "stations", listings, status, 120)
+        self.assertEqual([s["id"] for _, s in found], ["up"])
+
     def test_data_is_well_formed(self):
         entries = load("stations") + load("shows") + load("channels")
         self.assertEqual(len({s["id"] for s in entries}), len(entries))
         for s in entries:
             self.assertTrue(s["url"].startswith("http"))
             self.assertLessEqual(set(s["styles"]), set(build.STYLES))
+            # The id is the page's address, and must not replace another page.
+            self.assertRegex(s["id"], r"^[a-z0-9-]+$")
+            self.assertNotIn(s["id"], ("index", "regularity", "privacy", "404", "cards", "fonts"))
 
 
 if __name__ == "__main__":

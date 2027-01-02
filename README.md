@@ -21,6 +21,12 @@ Edit `data/stations.json`, `data/shows.json` or `data/channels.json` (YouTube), 
 
 `check.py` tests each stream and feed and writes `data/status.json`. It also adds to `data/history.json`: station checks per day as `[passed, total]`, and every episode date seen, going back up to a year in each feed. `since` is how far back each feed let us see, so the regularity page can tell "no data" from "silent". Do not delete the history, since station uptime cannot be rebuilt. A station is only shown as down after three failed checks in a row. Homepages are left to the monthly review. The latest episode's title links to its own page when the feed gives one that opens.
 
+## Listing pages and share cards
+
+Every listing has its own page at `dnb.show/ID`, built from the same data. The id is a public address, so do not change it once published. After adding or renaming a listing, run `python cards.py` (needs Chrome or Edge) to draw its share card, or `python cards.py ID` to redraw one. Without a card, the page uses the main one. The build also writes `sitemap.xml` and `robots.txt`.
+
+GitHub Pages serves `bassdrive.html` at `/bassdrive`. Python's own web server does not, so locally add `.html` to open a listing page.
+
 ## YouTube
 
 The latest video for each channel comes from the official YouTube Data API, using the `YOUTUBE_API_KEY` secret in the repository's Actions settings. YouTube's robots.txt and terms rule out reading its pages or channel feeds automatically, so nothing here does. Without the key, the last known videos stay as they are. `feed` in `data/channels.json` gives the channel id, and the RSS link for visitors.
