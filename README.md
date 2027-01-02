@@ -29,6 +29,10 @@ Edit `data/stations.json`, `data/shows.json` or `data/channels.json` (YouTube), 
 
 `assets/app.webmanifest` and `assets/sw.js` make the site installable. The service worker always tries the network first and uses its saved copy only when offline or very slow. A new page or asset needed offline must be added to `FILES` in `sw.js`.
 
+## Listener logger
+
+`logger/listen.py` reads the listener counts and current titles that stations publish, and adds them to a SQLite file. GitHub Actions cannot run often or reliably enough, so `logger/install.ps1` schedules it every three minutes on a Windows machine that stays on. `python logger/listen.py report DATABASE` prints a summary. Nothing from it is on the site yet. Counts are totals the stations publish, cover only the servers we can see, and are blank rather than zero when a reading fails.
+
 ## Settings
 
 `data/site.json` holds the contact address and the Cloudflare Web Analytics token. Adding the token turns on both the script and its section of the privacy page. Update `privacy_updated` when you do. `build.py --release` refuses to run without a contact address.

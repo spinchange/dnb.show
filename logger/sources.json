@@ -1,0 +1,19 @@
+[
+  {"id": "dnbradio", "kind": "azuracast", "url": "https://azura.drmnbss.org/api/nowplaying/dnbradio", "tunes": true},
+  {"id": "dnbradio-plush", "kind": "azuracast", "url": "https://azura.drmnbss.org/api/nowplaying/plushrecs", "tunes": true},
+  {"id": "dnbradio-section8", "kind": "azuracast", "url": "https://azura.drmnbss.org/api/nowplaying/section8recs", "tunes": true},
+  {"id": "dnbradio-darkstep", "kind": "azuracast", "url": "https://azura.drmnbss.org/api/nowplaying/darkstep", "tunes": true},
+  {"id": "jungletrain", "kind": "azuracast", "url": "https://azura.drmnbss.org/api/nowplaying/jungletrain.net", "tunes": true},
+  {"id": "drumbase-space", "kind": "azuracast", "url": "https://radio.drumbase.space/api/nowplaying/drumbase.space", "tunes": true},
+  {"id": "neurofunk-radio", "kind": "azuracast", "url": "https://s54.radiolize.com/api/nowplaying/neurofunk_radio"},
+  {"id": "original-kool-archives", "kind": "azuracast", "url": "https://radio.originalkoolarchives.com/api/nowplaying/original_kool_archives"},
+  {"id": "nr1-dnb", "kind": "azuracast", "url": "https://radio.listen-nr1dnb.com/api/nowplaying/nr1_dnb_radio"},
+  {"id": "hack-the-planet-radio", "kind": "azuracast", "url": "https://hacktheplanetdnb.com/api/nowplaying/hack_the_planet_radio"},
+  {"id": "bassdrive", "kind": "icecast", "url": "https://ice.bassdrive.net/status-json.xsl"},
+  {"id": "hearme-dark-dnb", "kind": "icecast", "url": "https://radio.hearme.fm:8276/status-json.xsl", "tunes": true},
+  {"id": "infrared", "kind": "icecast", "url": "https://carol.epichosts.co.uk:8232/status-json.xsl"},
+  {"id": "strictly-ragga-jungle", "kind": "icecast", "url": "http://s6.citrus3.com:8526/status-json.xsl"},
+  {"id": "different-drumz", "kind": "shoutcast", "url": "https://DifferentDrumz.radioca.st/stats?json=1"},
+  {"id": "futuredrumz", "kind": "shoutcast", "url": "http://148.251.43.231:8006/stats?json=1"},
+  {"id": "rude-fm", "kind": "shoutcast1", "url": "http://78.129.228.187:8034/7.html"}
+]
