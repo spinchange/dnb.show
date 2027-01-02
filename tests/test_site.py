@@ -1,4 +1,5 @@
 import datetime as dt
+import io
 import json
 import pathlib
 import re
@@ -75,12 +76,29 @@ class CheckTests(unittest.TestCase):
         self.assertEqual(check.find_episodes(FEED, "podcast", NOW)[0], ("2026-12-04", "Podcast 1", ""))
 
     def test_latest_video_passes_over_shorts(self):
-        entry = lambda day, path: (f'<entry><title>{path}</title><link href="https://www.youtube.com/{path}"/>'
-                                   f'<published>{day}T10:00:00+00:00</published></entry>')
-        feed = lambda *entries: f'<feed xmlns="http://www.w3.org/2005/Atom">{"".join(entries)}</feed>'
-        short, video = entry("2026-12-28", "shorts/a"), entry("2026-12-20", "watch?v=b")
-        self.assertEqual(check.find_videos(feed(short, video))["latest"], "2026-12-20")
-        self.assertEqual(check.find_videos(feed(short))["latest"], "2026-12-28")
+        video = lambda id, day, length: {"id": id, "snippet": {"publishedAt": f"{day}T10:00:00Z", "title": "A  B"}, "contentDetails": {"duration": length}}
+        short, full, upcoming = video("s", "2026-12-28", "PT2M59S"), video("f", "2026-12-20", "PT1H2S"), video("u", "2027-01-01", "P0D")
+        self.assertEqual(check.find_videos([short, upcoming, full]), {"latest": "2026-12-20", "title": "A B",
+                         "link": "https://www.youtube.com/watch?v=f", "source": "YouTube API"})
+        self.assertEqual(check.find_videos([short])["latest"], "2026-12-28")
+
+    def test_channel_is_read_through_the_api_without_exposing_the_key(self):
+        asked = []
+
+        def reply(request, timeout):
+            asked.append(request)
+            items = [{"contentDetails": {"videoId": "v"}}] if "playlistItems" in request.full_url else [
+                {"id": "v", "snippet": {"publishedAt": "2026-12-20T10:00:00Z", "title": "T"}, "contentDetails": {"duration": "PT5M"}}]
+            return io.BytesIO(json.dumps({"items": items}).encode())
+        with unittest.mock.patch("urllib.request.urlopen", side_effect=reply):
+            found, error, _ = check.check_channel(load("channels")[0], "SECRET")
+        self.assertEqual((found["latest"], error), ("2026-12-20", None))
+        self.assertTrue(all(r.full_url.startswith("https://www.googleapis.com/youtube/v3/") and "SECRET" not in r.full_url for r in asked))
+        self.assertIn("playlistId=UU", asked[0].full_url)
+
+    def test_privacy_page_mentions_youtube_only_when_it_is_used(self):
+        self.assertNotIn("YouTube API", build.build_privacy(SITE))
+        self.assertIn("YouTube API Services", build.build_privacy(SITE, youtube=True))
 
     def test_bbc_ignores_episodes_not_broadcast_yet(self):
         page = '"release":{"date":"2026-12-26T00:00:00Z"} "release":{"date":"2027-01-09T00:00:00Z"}'

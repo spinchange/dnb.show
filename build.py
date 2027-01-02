@@ -304,7 +304,7 @@ def build_regularity(site, shows, status, history):
                 "A year of posting history for every drum and bass podcast and show on dnb.show, ordered by longest gap.", body, path="regularity.html")
 
 
-def build_privacy(site):
+def build_privacy(site, youtube=False):
     """The analytics wording follows the same setting that adds the analytics script."""
     domain, mail = e(site["domain"]), e(site["contact_email"])
     if site["cloudflare_analytics_token"]:
@@ -313,6 +313,9 @@ def build_privacy(site):
 <p>If you block the script, the site works just the same. See <a href="https://www.cloudflare.com/web-analytics/">Cloudflare Web Analytics</a> and <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare's privacy policy</a>.</p>"""
     else:
         analytics = "<p>This site does not currently use any analytics.</p>"
+    videos = """<h2>YouTube</h2>
+<p>The latest video for each channel comes from YouTube API Services, which our automatic check asks for it. Your browser does not contact YouTube until you follow a link there. Then <a href="https://www.youtube.com/t/terms">YouTube's terms</a> and the <a href="https://policies.google.com/privacy">Google privacy policy</a> apply.</p>
+""" if youtube else ""
     contact = f'<h2>Contact</h2><p>Questions, corrections, or a listing you want changed or removed: <a href="mailto:{mail}">{mail}</a>. If you email us, we use your address only to reply.</p>' if mail else ""
     body = f"""<main class="in text">
 <h1>Privacy and disclosures</h1>
@@ -321,7 +324,7 @@ def build_privacy(site):
 <p>{domain} sets no cookies, shows no ads, has no accounts and does not sell or share personal information for advertising.</p>
 <h2>Analytics</h2>
 {analytics}
-<h2>Stars and sharing</h2>
+{videos}<h2>Stars and sharing</h2>
 <p>When you star something, the list of stars is saved in your own browser, using local storage. It is never sent to us, and it does not follow you to other devices. Unstar everything or clear this site's data in your browser to remove it.</p>
 <p>Share buttons open your device's own share menu or copy a link. There are no social media widgets here.</p>
 <h2>Offline copy</h2>
@@ -356,7 +359,7 @@ def main():
     write = lambda name, text: (dist / name).write_text(text, "utf8", newline="\n")
     write("index.html", build_index(site, stations, shows, channels, status, history))
     write("regularity.html", build_regularity(site, shows, status, history))
-    write("privacy.html", build_privacy(site))
+    write("privacy.html", build_privacy(site, any("source" in entry for entry in status["entries"].values())))
     write("CNAME", site["domain"] + "\n")
     print(f"Built {len(stations)} stations and {len(shows)} shows and {len(channels)} channels into {dist}")
 

@@ -29,6 +29,8 @@ jobs:
           python-version: "3.13"
       - run: python -m unittest discover -s tests
       - run: python check.py
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
       - run: python build.py --release
       - name: Save check results
         run: |

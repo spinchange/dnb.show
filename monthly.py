@@ -101,7 +101,8 @@ def report(stations, shows, channels, status, results, quiet_days, today):
 def main():
     load = lambda name: json.loads((check.DATA / f"{name}.json").read_text("utf8"))
     stations, shows, channels = load("stations"), load("shows"), load("channels")
-    links = page_links(stations, shows + channels)
+    # YouTube's terms do not allow robots on its pages. A channel that disappears shows up as a failed check instead.
+    links = [(label, url) for label, url in page_links(stations, shows) if same_site(site_of(url), "youtube.com") is False]
     urls = list(dict.fromkeys(url for _, url in links))
     with concurrent.futures.ThreadPoolExecutor(12) as pool:
         found = dict(zip(urls, pool.map(probe, urls)))

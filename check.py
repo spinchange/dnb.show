@@ -9,9 +9,11 @@ import datetime as dt
 import email.utils
 import http.client
 import json
+import os
 import pathlib
 import re
 import urllib.error
+import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 
@@ -20,6 +22,8 @@ HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; dnb.show link checker; +https
 MAX_FEED_BYTES = 20_000_000
 # How far back to read episode dates from a feed. Dates already in the history are never dropped.
 BACKFILL_DAYS = 730
+# YouTube Shorts can be up to three minutes long.
+SHORTS_SECONDS = 180
 
 
 def fetch(url, limit):
@@ -88,18 +92,28 @@ def find_episodes(xml, match=None, now=None):
     return [(day, title, link) for day, title, _, link in episodes]
 
 
-def find_videos(xml):
-    """Return the newest video in a YouTube channel feed, passing over Shorts when there is anything else."""
-    atom = "{http://www.w3.org/2005/Atom}"
-    videos = []
-    for entry in ET.fromstring(xml).iter(atom + "entry"):
-        link = entry.find(atom + "link").get("href")
-        title = re.sub(r"\s+", " ", entry.findtext(atom + "title") or "").strip()
-        videos.append(("/shorts/" not in link, entry.findtext(atom + "published")[:10], title, link))
-    if not videos:
-        raise ValueError("no videos in feed")
-    _, date, title, link = max(videos)
-    return {"latest": date, "title": title, "link": link}
+def youtube(method, key, **query):
+    """Ask the official YouTube Data API. The key goes in a header, so it never appears in a URL or an error."""
+    url = f"https://www.googleapis.com/youtube/v3/{method}?{urllib.parse.urlencode(query)}"
+    with urllib.request.urlopen(urllib.request.Request(url, headers={**HEADERS, "X-Goog-Api-Key": key}), timeout=20) as response:
+        return json.load(response)["items"]
+
+
+def seconds(duration):
+    """Turn the API's PT1H2M3S into seconds."""
+    parts = re.fullmatch(r"P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?", duration)
+    days, hours, minutes, rest = (int(part or 0) for part in parts.groups())
+    return ((days * 24 + hours) * 60 + minutes) * 60 + rest
+
+
+def find_videos(videos):
+    """Return the newest video, passing over anything as short as a Short when there is something longer."""
+    found = [(seconds(v["contentDetails"].get("duration", "P0D")) > SHORTS_SECONDS, v["snippet"]["publishedAt"],
+              re.sub(r"\s+", " ", v["snippet"]["title"]).strip(), v["id"]) for v in videos]
+    if not found:
+        raise ValueError("no videos on the channel")
+    _, date, title, video = max(found)
+    return {"latest": date[:10], "title": title, "link": f"https://www.youtube.com/watch?v={video}", "source": "YouTube API"}
 
 
 def find_bbc(page, today):
@@ -124,9 +138,13 @@ def check_show(show, today):
         return {}, f"{type(error).__name__}: {error}"[:120], []
 
 
-def check_channel(channel):
+def check_channel(channel, key):
     try:
-        return find_videos(fetch(channel["feed"], MAX_FEED_BYTES)[1]), None, []
+        # A channel's uploads are a playlist with the channel's own id, starting UU instead of UC.
+        uploads = "UU" + channel["feed"].split("channel_id=UC")[1]
+        recent = youtube("playlistItems", key, part="contentDetails", playlistId=uploads, maxResults=15)
+        ids = ",".join(item["contentDetails"]["videoId"] for item in recent)
+        return find_videos(youtube("videos", key, part="snippet,contentDetails", id=ids)), None, []
     except Exception as error:
         return {}, f"{type(error).__name__}: {error}"[:120], []
 
@@ -178,7 +196,9 @@ def main():
     with concurrent.futures.ThreadPoolExecutor(12) as pool:
         streams = [(s["id"], pool.submit(lambda s=s: ({}, check_stream(s["stream"]), []))) for s in stations]
         feeds = [(s["id"], pool.submit(check_show, s, today)) for s in shows]
-        videos = [(s["id"], pool.submit(check_channel, s)) for s in channels]
+        # YouTube asks robots not to read its channel feeds, so without an API key the last known videos stay as they are.
+        key = os.environ.get("YOUTUBE_API_KEY", "").strip()
+        videos = [(s["id"], pool.submit(check_channel, s, key)) for s in channels] if key else []
         entries, dates, up = {}, {}, {}
         station_ids, show_ids = ({s["id"] for s in group} for group in (stations, shows))
         for key, job in streams + feeds + videos:
@@ -189,7 +209,10 @@ def main():
                 dates[key] = days
             entries[key] = record(old["entries"].get(key, {}), found, error, today)
             print(f"{'FAIL' if error else 'ok  '} {key} {error or found.get('latest', '')}")
-    if all(entry["fails"] for entry in entries.values()):
+    if not videos:
+        print("No YOUTUBE_API_KEY, so channels were not checked.")
+        entries.update({s["id"]: old["entries"].get(s["id"], {"fails": 0}) for s in channels})
+    if all(entries[key]["fails"] for key, _ in streams + feeds):
         raise SystemExit("Everything failed, so the network is probably down. Status left unchanged.")
     history_path.write_text(dump_history(add_to_history(history, today, up, dates)), "utf8", newline="\n")
     path.write_text(json.dumps({"checked": today, "entries": entries}, indent=1, ensure_ascii=False) + "\n", "utf8", newline="\n")
