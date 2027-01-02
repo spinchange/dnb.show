@@ -88,6 +88,20 @@ def find_episodes(xml, match=None, now=None):
     return [(day, title, link) for day, title, _, link in episodes]
 
 
+def find_videos(xml):
+    """Return the newest video in a YouTube channel feed, passing over Shorts when there is anything else."""
+    atom = "{http://www.w3.org/2005/Atom}"
+    videos = []
+    for entry in ET.fromstring(xml).iter(atom + "entry"):
+        link = entry.find(atom + "link").get("href")
+        title = re.sub(r"\s+", " ", entry.findtext(atom + "title") or "").strip()
+        videos.append(("/shorts/" not in link, entry.findtext(atom + "published")[:10], title, link))
+    if not videos:
+        raise ValueError("no videos in feed")
+    _, date, title, link = max(videos)
+    return {"latest": date, "title": title, "link": link}
+
+
 def find_bbc(page, today):
     dates = [d for d in re.findall(r'"release":\{"date":"(\d{4}-\d\d-\d\d)', page) if d <= today]
     if not dates:
@@ -106,6 +120,13 @@ def check_show(show, today):
         date, title, link = episodes[0]
         link = link if link and opens(link) else ""
         return {"latest": date, "title": title, "link": link}, None, [episode[0] for episode in episodes]
+    except Exception as error:
+        return {}, f"{type(error).__name__}: {error}"[:120], []
+
+
+def check_channel(channel):
+    try:
+        return find_videos(fetch(channel["feed"], MAX_FEED_BYTES)[1]), None, []
     except Exception as error:
         return {}, f"{type(error).__name__}: {error}"[:120], []
 
@@ -148,6 +169,7 @@ def main():
     today = now.date().isoformat()
     stations = json.loads((DATA / "stations.json").read_text("utf8"))
     shows = json.loads((DATA / "shows.json").read_text("utf8"))
+    channels = json.loads((DATA / "channels.json").read_text("utf8"))
     path = DATA / "status.json"
     old = json.loads(path.read_text("utf8")) if path.exists() else {"entries": {}}
     history_path = DATA / "history.json"
@@ -156,13 +178,14 @@ def main():
     with concurrent.futures.ThreadPoolExecutor(12) as pool:
         streams = [(s["id"], pool.submit(lambda s=s: ({}, check_stream(s["stream"]), []))) for s in stations]
         feeds = [(s["id"], pool.submit(check_show, s, today)) for s in shows]
+        videos = [(s["id"], pool.submit(check_channel, s)) for s in channels]
         entries, dates, up = {}, {}, {}
-        station_ids = {s["id"] for s in stations}
-        for key, job in streams + feeds:
+        station_ids, show_ids = ({s["id"] for s in group} for group in (stations, shows))
+        for key, job in streams + feeds + videos:
             found, error, days = job.result()
             if key in station_ids:
                 up[key] = error is None
-            else:
+            elif key in show_ids:
                 dates[key] = days
             entries[key] = record(old["entries"].get(key, {}), found, error, today)
             print(f"{'FAIL' if error else 'ok  '} {key} {error or found.get('latest', '')}")

@@ -68,7 +68,7 @@ def page_links(stations, shows):
     return links
 
 
-def report(stations, shows, status, results, quiet_days, today):
+def report(stations, shows, channels, status, results, quiet_days, today):
     """`results` is a list of (label, url, kind, detail)."""
     entries, checked = status["entries"], status["checked"]
     get = lambda entry: entries.get(entry["id"], {"fails": 0})
@@ -77,9 +77,9 @@ def report(stations, shows, status, results, quiet_days, today):
     named = lambda kind: [f"[{label}]({url}): {detail}" for label, url, k, detail in results if k == kind]
     sections = [
         ("Stations not answering", [f'[{s["name"]}]({s["url"]}): last heard {last_ok(s)}' for s in stations if failing(s)]),
-        ("Show feeds not working", [f'[{s["name"]}]({s["url"]}): last read {last_ok(s)}' for s in shows if failing(s)]),
+        ("Show and channel feeds not working", [f'[{s["name"]}]({s["url"]}): last read {last_ok(s)}' for s in shows + channels if failing(s)]),
         ("Gone quiet", [f'[{s["name"]}]({s["url"]}): latest episode {build.nice_date(get(s)["latest"])}'
-                        for s in shows if build.is_quiet(get(s), checked, quiet_days)]),
+                        for s in shows + channels if not s.get("archive") and build.is_quiet(get(s), checked, quiet_days)]),
         ("Broken links", named("broken")),
         ("Links that now lead to another site", named("moved")),
         ("Could not be checked by a robot, so click these yourself", named("refused")),
@@ -100,15 +100,15 @@ def report(stations, shows, status, results, quiet_days, today):
 
 def main():
     load = lambda name: json.loads((check.DATA / f"{name}.json").read_text("utf8"))
-    stations, shows = load("stations"), load("shows")
-    links = page_links(stations, shows)
+    stations, shows, channels = load("stations"), load("shows"), load("channels")
+    links = page_links(stations, shows + channels)
     urls = list(dict.fromkeys(url for _, url in links))
     with concurrent.futures.ThreadPoolExecutor(12) as pool:
         found = dict(zip(urls, pool.map(probe, urls)))
     if all(kind == "broken" for kind, _ in found.values()):
         raise SystemExit("Every link failed, so the network is probably down. No list written.")
     sys.stdout.reconfigure(encoding="utf-8")
-    print(report(stations, shows, load("status"), [(label, url, *found[url]) for label, url in links],
+    print(report(stations, shows, channels, load("status"), [(label, url, *found[url]) for label, url in links],
                  load("site")["quiet_after_days"], dt.datetime.now(dt.timezone.utc).date()), end="")
 
 

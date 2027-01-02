@@ -32,8 +32,8 @@ class MonthlyTests(unittest.TestCase):
     SHOW = {"id": "p", "name": "Show", "url": "https://p.test/", "links": {"Spotify": "https://x.test/"}}
 
     def report(self, station, show, results=(), today=dt.date(2027, 2, 1), checked="2027-02-01"):
-        status = {"checked": checked, "entries": {"s": station, "p": show}}
-        return monthly.report([self.STATION], [self.SHOW], status, list(results), 120, today)
+        status = {"checked": checked, "entries": {"s": station, "p": show, "c": {"fails": 0, "latest": "2020-12-19"}}}
+        return monthly.report([self.STATION], [self.SHOW], [{"id": "c", "name": "Old channel", "url": "https://c.test/", "archive": True}], status, list(results), 120, today)
 
     def test_lists_only_what_needs_attention(self):
         fine = self.report({"ok": "2027-02-01", "fails": 2}, {"ok": "2027-02-01", "fails": 0, "latest": "2027-01-20"},
@@ -73,6 +73,14 @@ class CheckTests(unittest.TestCase):
 
     def test_match_skips_items_that_are_not_episodes(self):
         self.assertEqual(check.find_episodes(FEED, "podcast", NOW)[0], ("2026-12-04", "Podcast 1", ""))
+
+    def test_latest_video_passes_over_shorts(self):
+        entry = lambda day, path: (f'<entry><title>{path}</title><link href="https://www.youtube.com/{path}"/>'
+                                   f'<published>{day}T10:00:00+00:00</published></entry>')
+        feed = lambda *entries: f'<feed xmlns="http://www.w3.org/2005/Atom">{"".join(entries)}</feed>'
+        short, video = entry("2026-12-28", "shorts/a"), entry("2026-12-20", "watch?v=b")
+        self.assertEqual(check.find_videos(feed(short, video))["latest"], "2026-12-20")
+        self.assertEqual(check.find_videos(feed(short))["latest"], "2026-12-28")
 
     def test_bbc_ignores_episodes_not_broadcast_yet(self):
         page = '"release":{"date":"2026-12-26T00:00:00Z"} "release":{"date":"2027-01-09T00:00:00Z"}'
@@ -149,7 +157,7 @@ class BuildTests(unittest.TestCase):
         self.assertIn("local storage", build.build_privacy(SITE))
 
     def test_shared_links_have_a_unique_target(self):
-        html = build.build_index(SITE, load("stations"), load("shows"), load("status"), load("history"))
+        html = build.build_index(SITE, load("stations"), load("shows"), load("channels"), load("status"), load("history"))
         ids = re.findall(r' id="([^"]+)"', html)
         self.assertEqual(len(ids), len(set(ids)))
 
@@ -173,7 +181,7 @@ class BuildTests(unittest.TestCase):
             self.assertIn(text, html)
 
     def test_data_is_well_formed(self):
-        entries = load("stations") + load("shows")
+        entries = load("stations") + load("shows") + load("channels")
         self.assertEqual(len({s["id"] for s in entries}), len(entries))
         for s in entries:
             self.assertTrue(s["url"].startswith("http"))

@@ -39,7 +39,7 @@
     if (fresh) fresh.hidden = Boolean(style || words.length);
     none.hidden = shown > 0;
     none.textContent = shown ? '' : style === 'starred' && !words.length
-      ? 'Nothing starred yet. Star a station or show and it will be listed here.'
+      ? 'Nothing starred yet. Star anything in the list and it will be listed here.'
       : 'Nothing matches. Try a different word or style.';
   };
 

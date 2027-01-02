@@ -1,0 +1,8 @@
+[
+  {"id": "yt-skankandbass", "name": "Skankandbass", "url": "https://www.youtube.com/@SkankandbassUK", "feed": "https://www.youtube.com/feeds/videos.xml?channel_id=UCCXCgbZcT7rjU0vS0POSWIQ", "about": "New tunes from up-and-coming producers, on a channel that backs newcomers.", "styles": ["liquid", "deep"]},
+  {"id": "yt-ukf", "name": "UKF Drum & Bass", "url": "https://www.youtube.com/@UKFDrumandBass", "feed": "https://www.youtube.com/feeds/videos.xml?channel_id=UCr8oc-LOaApCXWLjL7vdsgw", "about": "The biggest channel here. New releases, mixes and a yearly best-of.", "styles": []},
+  {"id": "yt-dnbarena", "name": "Drum&BassArena", "url": "https://www.youtube.com/@drumnbassarena", "feed": "https://www.youtube.com/feeds/videos.xml?channel_id=UCMaoxh46hAsqlaVk2HcZkcg", "about": "Long-running home for premieres and mixes from across the scene.", "styles": []},
+  {"id": "yt-liquicity", "name": "Liquicity", "url": "https://www.youtube.com/@Liquicity", "feed": "https://www.youtube.com/feeds/videos.xml?channel_id=UCSXm6c-n6lsjtyjvdD0bFVw", "about": "Melodic, uplifting drum and bass from the Dutch label and festival.", "styles": ["liquid"]},
+  {"id": "yt-hospital", "name": "Hospital Records", "url": "https://www.youtube.com/@hospitalrecords", "feed": "https://www.youtube.com/feeds/videos.xml?channel_id=UCw49uOTAJjGUdoAeUcp7tOg", "about": "Releases and videos from the London label.", "styles": ["liquid"]},
+  {"id": "yt-neurofunkgrid", "name": "NeurofunkGrid", "url": "https://www.youtube.com/@NeurofunkGrid", "feed": "https://www.youtube.com/feeds/videos.xml?channel_id=UC1hPZ15rCXacep76EgDfwyw", "about": "An archive now, with nothing new since 2020. A decade of neurofunk worth digging through.", "styles": ["neuro"], "archive": true}
+]

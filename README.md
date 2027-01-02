@@ -4,11 +4,13 @@ A hand-picked directory of drum and bass radio stations and podcasts. Static sit
 
 ## Change the list
 
-Edit `data/stations.json` or `data/shows.json`, one entry per line. Stations appear in file order. Shows sort themselves by newest episode, and move to "Gone quiet" after `quiet_after_days` without one.
+Edit `data/stations.json`, `data/shows.json` or `data/channels.json` (YouTube), one entry per line. Stations appear in file order. Shows sort themselves by newest episode, and move to "Gone quiet" after `quiet_after_days` without one.
 
 - `styles`: any of `liquid`, `jungle`, `neuro`, `deep`, `talk`, or none.
 - `feed`: the RSS feed used for the latest-episode date. For SoundCloud it is `https://feeds.soundcloud.com/users/soundcloud:users:USER_ID/sounds.rss`.
 - `match`: optional. Only count feed items whose title matches, for labels that mix singles and podcasts in one feed.
+
+- `archive`: optional, for a finished channel kept for its back catalogue. The monthly review will not report it as quiet.
 
 ## Run it
 

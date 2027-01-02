@@ -69,6 +69,14 @@ def show(entry, status):
     return item(entry, state + "".join(link(u, n, f'{entry["name"]} on {n}') for n, u in links.items()))
 
 
+def channel(entry, status):
+    latest = status.get("latest")
+    state = f'<b>Latest video {nice_date(latest)}</b>' if latest else '<b class="off">Date not confirmed</b>'
+    if status.get("title"):
+        state += f'<div class="meta">{episode(status, 90)}</div>'
+    return item(entry, state + link(entry["feed"], "RSS", f'{entry["name"]} on RSS'))
+
+
 def is_quiet(status, checked, days):
     latest = status.get("latest")
     return bool(latest) and (dt.date.fromisoformat(checked) - dt.date.fromisoformat(latest)).days > days
@@ -169,13 +177,13 @@ def footer(site):
             '<p><a href="index.html">Directory</a> &nbsp; <a href="regularity.html">How regularly shows post</a> &nbsp; <a href="privacy.html">Privacy and disclosures</a></p></footer>')
 
 
-def build_index(site, stations, shows, status, history):
+def build_index(site, stations, shows, channels, status, history):
     entries, checked = status["entries"], status["checked"]
     get = lambda s: entries.get(s["id"], {"fails": 0})
     newest = sorted(shows, key=lambda s: get(s).get("latest", ""), reverse=True)
     quiet = [s for s in newest if is_quiet(get(s), checked, site["quiet_after_days"])]
     active = [s for s in newest if s not in quiet]
-    used = {t for s in stations + shows for t in s["styles"]}
+    used = {t for s in stations + shows + channels for t in s["styles"]}
     buttons = '<button type="button" data-style="" aria-pressed="true">All</button>' + "".join(
         f'<button type="button" data-style="{k}" aria-pressed="false">{v}</button>' for k, v in STYLES.items() if k in used)
     buttons += '<button type="button" data-style="starred" aria-pressed="false">★ Starred</button>'
@@ -187,7 +195,7 @@ def build_index(site, stations, shows, status, history):
         f'<ul>{"".join(show(s, get(s)) for s in quiet)}</ul></section>')
     body = f"""<header class="top">{disc()}<div class="in">
 <h1>Drum and bass radio and podcasts, still going strong</h1>
-<p>{len(stations)} stations and {len(active)} active shows, picked by hand. Streams and feeds last checked on {nice_date(checked)}.</p>
+<p>{len(stations)} stations, {len(active)} active shows and {len(channels)} YouTube channels, picked by hand. Streams and feeds last checked on {nice_date(checked)}.</p>
 <div class="do"><button type="button" id="share" hidden>Share this list</button>{suggest}</div>
 </div></header>
 <main class="in">
@@ -198,6 +206,8 @@ def build_index(site, stations, shows, status, history):
 <ul>{"".join(station(s, get(s)) for s in stations)}</ul></section>
 <section id="shows"><h2>Podcasts and shows</h2><p>Most recently updated first. See also <a href="regularity.html">how regularly they post</a>.</p>
 <ul>{"".join(show(s, get(s)) for s in active)}</ul></section>
+<section id="channels"><h2>YouTube channels</h2><p>Where a lot of people first hear a tune. Shorts are left out of the latest video.</p>
+<ul>{"".join(channel(s, get(s)) for s in channels)}</ul></section>
 {quiet_html}
 </main>
 {footer(site)}"""
@@ -334,7 +344,7 @@ def main():
     parser.add_argument("--release", action="store_true", help="fail if anything needed for publishing is missing")
     args = parser.parse_args()
     load = lambda name: json.loads((ROOT / "data" / f"{name}.json").read_text("utf8"))
-    site, stations, shows, status, history = (load(n) for n in ("site", "stations", "shows", "status", "history"))
+    site, stations, shows, channels, status, history = (load(n) for n in ("site", "stations", "shows", "channels", "status", "history"))
     if not site["contact_email"]:
         message = "contact_email is empty in data/site.json. The privacy page needs a way to reach you."
         if args.release:
@@ -344,11 +354,11 @@ def main():
     shutil.rmtree(dist, ignore_errors=True)
     shutil.copytree(ROOT / "assets", dist)
     write = lambda name, text: (dist / name).write_text(text, "utf8", newline="\n")
-    write("index.html", build_index(site, stations, shows, status, history))
+    write("index.html", build_index(site, stations, shows, channels, status, history))
     write("regularity.html", build_regularity(site, shows, status, history))
     write("privacy.html", build_privacy(site))
     write("CNAME", site["domain"] + "\n")
-    print(f"Built {len(stations)} stations and {len(shows)} shows into {dist}")
+    print(f"Built {len(stations)} stations and {len(shows)} shows and {len(channels)} channels into {dist}")
 
 
 if __name__ == "__main__":
