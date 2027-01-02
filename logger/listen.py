@@ -18,7 +18,7 @@ import time
 import urllib.request
 
 HERE = pathlib.Path(__file__).parent
-HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; dnb.show listener survey)"}
+HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; dnb.show listener survey; +https://dnb.show; hello@dnb.show)"}
 # Shorter than this is a jingle, longer is a mix or a show.
 TUNE_SECONDS = (90, 720)
 SCHEMA = """

@@ -16,7 +16,7 @@ import urllib.request
 import xml.etree.ElementTree as ET
 
 DATA = pathlib.Path(__file__).parent / "data"
-HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; dnb.show link checker)"}
+HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; dnb.show link checker; +https://dnb.show; hello@dnb.show)"}
 MAX_FEED_BYTES = 20_000_000
 # How far back to read episode dates from a feed. Dates already in the history are never dropped.
 BACKFILL_DAYS = 730
