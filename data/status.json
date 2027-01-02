@@ -266,6 +266,7 @@
    "latest": "2026-12-19",
    "title": "IYRE - Iaja",
    "link": "https://www.youtube.com/watch?v=roocFcP-NCU",
+   "source": "YouTube API",
    "ok": "2027-01-02",
    "fails": 0
   },
@@ -273,6 +274,7 @@
    "latest": "2026-12-28",
    "title": "UKF Drum & Bass: Best of Drum & Bass 2026 Mix",
    "link": "https://www.youtube.com/watch?v=pmaQo53opZs",
+   "source": "YouTube API",
    "ok": "2027-01-02",
    "fails": 0
   },
@@ -280,6 +282,7 @@
    "latest": "2026-12-19",
    "title": "Amoss - Killer",
    "link": "https://www.youtube.com/watch?v=boDlTCABooA",
+   "source": "YouTube API",
    "ok": "2027-01-02",
    "fails": 0
   },
@@ -287,6 +290,7 @@
    "latest": "2026-12-23",
    "title": "Liquicity Drum & Bass Yearmix 2026",
    "link": "https://www.youtube.com/watch?v=FFsVSClwpfY",
+   "source": "YouTube API",
    "ok": "2027-01-02",
    "fails": 0
   },
@@ -294,6 +298,7 @@
    "latest": "2026-12-09",
    "title": "US + THEM - Hide Away (ft. Sanna Frankie)",
    "link": "https://www.youtube.com/watch?v=NdR4ykaGXF4",
+   "source": "YouTube API",
    "ok": "2027-01-02",
    "fails": 0
   },
@@ -301,6 +306,7 @@
    "latest": "2020-12-19",
    "title": "Volatile Cycle & Dropset - Descent /// C4C Recordings",
    "link": "https://www.youtube.com/watch?v=mt7fBBVscHA",
+   "source": "YouTube API",
    "ok": "2027-01-02",
    "fails": 0
   }
