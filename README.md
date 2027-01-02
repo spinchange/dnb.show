@@ -31,7 +31,7 @@ Edit `data/stations.json`, `data/shows.json` or `data/channels.json` (YouTube), 
 
 ## Listener logger
 
-`logger/listen.py` reads the listener counts and current titles that stations publish, and adds them to a SQLite file. GitHub Actions cannot run often or reliably enough, so `logger/install.ps1` schedules it every ten minutes on a Windows machine that stays on. `python logger/listen.py report DATABASE` prints a summary. Nothing from it is on the site yet. Counts are totals the stations publish, cover only the servers we can see, and are blank rather than zero when a reading fails.
+`logger/listen.py` reads the listener counts and current titles that stations publish, and adds them to a SQLite file. GitHub Actions cannot run often or reliably enough, so `logger/install.ps1` schedules it every ten minutes on a Windows machine that stays on. `python logger/listen.py report DATABASE` prints a summary. `logger/backup.py` fetches a checked copy to another machine and keeps 14 days of them. Nothing from it is on the site yet. Counts are totals the stations publish, cover only the servers we can see, and are blank rather than zero when a reading fails.
 
 ## Settings
 
