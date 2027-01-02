@@ -225,8 +225,7 @@
    "title": "Kongkast - Collab-Series - A Cup of Tea with Soukah - Ep. 35",
    "link": "",
    "ok": "2027-01-02",
-   "fails": 2,
-   "error": "ParseError: mismatched tag: line 93, column 2"
+   "fails": 0
   },
   "east-forms": {
    "latest": "2026-12-17",
